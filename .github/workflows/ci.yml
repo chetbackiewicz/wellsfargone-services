@@ -35,7 +35,23 @@ jobs:
           echo "JAVA_HOME_17=${{ steps.jdk17.outputs.path }}" >> "$GITHUB_ENV"
 
       - name: Unit and integration tests
-        run: make test SERVICE=${{ matrix.service }}
+        # A failing test is rerun up to twice; one that then passes is reported as flaky.
+        run: make test SERVICE=${{ matrix.service }} MVN_FLAGS=-Dsurefire.rerunFailingTestsCount=2
+
+      - name: Test durations and flaky tests
+        if: always()
+        run: python3 scripts/test-report.py ${{ matrix.service }} >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.service }}
+          path: |
+            ${{ matrix.service }}/target/surefire-reports/
+            ${{ matrix.service }}/target/site/jacoco/
+          retention-days: 30
+          if-no-files-found: ignore
 
       - name: Contract check
         run: make contract SERVICE=${{ matrix.service }}

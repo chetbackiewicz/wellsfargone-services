@@ -39,8 +39,22 @@ make all                            # build, test, then contract-check every ser
 `build`, `test` and `all` take an optional `SERVICE=<name>`. `make contract` requires it.
 Without make: `JAVA_HOME=<jdk> mvn -f <service>/pom.xml test`.
 
-Service-level test depth differs on purpose: account-service has one unit test, payments-service has
-MockMvc tests plus a WireMock stub of account-service, and loan-service has `@MockBean` tests.
+Service-level test depth differs on purpose: account-service has MockMvc controller tests
+(including 401 and validation errors), `@DataJpaTest` repository tests and a unit test,
+payments-service has MockMvc tests plus a WireMock stub of account-service, and loan-service has
+`@MockBean` tests.
+
+### Coverage gates and test reports
+
+`mvn test` (and so `make test`) runs JaCoCo and fails if line coverage drops below the gate in
+`<jacoco.line.minimum>` in each `pom.xml`: account-service 0.80, payments-service 0.85,
+loan-service 0.90 (the coverage measured when the gate was added, rounded down to 5%). Never lower
+a gate to get a build through. Add tests instead. Reports go to `target/site/jacoco/`.
+
+Surefire writes per-test durations to `target/surefire-reports/`. `scripts/test-report.py <service>`
+summarizes them (slowest, failed and flaky tests). CI passes
+`MVN_FLAGS=-Dsurefire.rerunFailingTestsCount=2`, so a test that only passes on a rerun is reported
+as flaky in the job summary, and CI keeps the Surefire and JaCoCo reports as artifacts.
 
 ## Contracts are the source of truth
 

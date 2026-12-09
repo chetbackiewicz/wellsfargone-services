@@ -3,6 +3,8 @@ SERVICES := account-service payments-service loan-service
 TARGETS  := $(if $(SERVICE),$(SERVICE),$(SERVICES))
 JDK_OF    = $(shell sed -n 's:.*<java.version>\(.*\)</java.version>.*:\1:p' $(1)/pom.xml | head -1)
 WITH_JDK  = ./scripts/with-jdk.sh $(call JDK_OF,$(1))
+# Extra Maven flags for test runs. CI passes MVN_FLAGS=-Dsurefire.rerunFailingTestsCount=2.
+MVN_FLAGS ?=
 
 # The per-service build-%, test-% and contract-% targets are pattern rules, so they must not be .PHONY.
 .PHONY: all build test contract contract-all
@@ -25,7 +27,7 @@ build-%:
 	$(call WITH_JDK,$*) mvn -B -q -f $*/pom.xml -DskipTests package
 
 test-%:
-	$(call WITH_JDK,$*) mvn -B -f $*/pom.xml test
+	$(call WITH_JDK,$*) mvn -B -f $*/pom.xml $(MVN_FLAGS) test
 
 contract-%:
 	./scripts/contract-check.sh $*
