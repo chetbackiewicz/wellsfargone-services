@@ -1,0 +1,13 @@
+{
+  "status": 201,
+  "body": {
+    "id": 7,
+    "accountId": 2,
+    "principal": "400000.00",
+    "annualRatePercent": 4.75,
+    "termMonths": 240,
+    "status": "PENDING_REVIEW",
+    "outstandingBalance": "400000.00",
+    "createdAt": "2026-12-09T17:30:31.453170Z"
+  }
+}

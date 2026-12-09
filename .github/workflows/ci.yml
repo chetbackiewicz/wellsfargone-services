@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  service:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [account-service, payments-service, loan-service]
+    steps:
+      - uses: actions/checkout@v4
+
+      # Each service pins its own JDK (see AGENTS.md). setup-java exports JAVA_HOME_11_X64 / JAVA_HOME_17_X64,
+      # which scripts/with-jdk.sh picks up.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+          cache: maven
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Unit and integration tests
+        run: make test SERVICE=${{ matrix.service }}
+
+      - name: Contract check
+        run: make contract SERVICE=${{ matrix.service }}

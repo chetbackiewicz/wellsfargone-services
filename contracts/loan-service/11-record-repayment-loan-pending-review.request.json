@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/loans/4/repayments",
+  "body": {
+    "amount": "500.00",
+    "paidOn": "2024-05-01"
+  }
+}

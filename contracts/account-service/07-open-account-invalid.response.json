@@ -1,0 +1,14 @@
+{
+  "status": 400,
+  "body": {
+    "status": 400,
+    "error": "Bad Request",
+    "message": "Validation failed",
+    "timestamp": "2026-12-09T09:30:20.32683",
+    "fieldErrors": {
+      "holderName": "must not be blank",
+      "initialDeposit": "must be greater than or equal to 0.00",
+      "type": "must not be null"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": 409,
+  "body": {
+    "status": 409,
+    "message": "Loan 4 is PENDING_REVIEW and does not accept repayments",
+    "error": "Conflict",
+    "timestamp": "2026-12-09T17:30:31.618594Z"
+  }
+}

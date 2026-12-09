@@ -1,0 +1,24 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: account-service
+  datasource:
+    url: jdbc:h2:mem:accounts;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+  jpa:
+    open-in-view: false
+    defer-datasource-initialization: true
+    hibernate:
+      ddl-auto: create-drop
+  mvc:
+    pathmatch:
+      # springfox 3.0.0 cannot cope with the PathPattern parser that became the default in Boot 2.6
+      matching-strategy: ant_path_matcher
+
+wellsfargone:
+  security:
+    username: wf-service
+    password: ${ACCOUNT_SERVICE_PASSWORD:wf-s3cret}

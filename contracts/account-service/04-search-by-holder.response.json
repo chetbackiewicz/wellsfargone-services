@@ -1,0 +1,23 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "id": 1,
+      "accountNumber": "WF0000000001",
+      "holderName": "Margaret Smith",
+      "type": "CHECKING",
+      "status": "ACTIVE",
+      "balance": 12450.75,
+      "createdAt": "2019-03-14T09:30:00"
+    },
+    {
+      "id": 20,
+      "accountNumber": "WF0000000020",
+      "holderName": "Daniel Smith",
+      "type": "CHECKING",
+      "status": "ACTIVE",
+      "balance": 7315.20,
+      "createdAt": "2024-01-09T09:45:00"
+    }
+  ]
+}

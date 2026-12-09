@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/payments",
+  "body": {
+    "accountId": 1,
+    "amount": "50000.01",
+    "currency": "USD",
+    "payee": "Big Co"
+  }
+}

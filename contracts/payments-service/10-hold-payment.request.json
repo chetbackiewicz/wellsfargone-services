@@ -1,0 +1,7 @@
+{
+  "method": "POST",
+  "path": "/api/payments/2/hold",
+  "body": {
+    "reason": "Velocity check triggered"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": 400,
+  "body": {
+    "status": 400,
+    "error": "Bad Request",
+    "message": "Malformed request",
+    "timestamp": "2026-12-09T09:30:20.581206"
+  }
+}

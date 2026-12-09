@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "body": {
+    "id": 1,
+    "accountId": 1,
+    "amount": 125.00,
+    "currency": "USD",
+    "payee": "Con Edison",
+    "status": "RELEASED",
+    "createdAt": "2024-05-02T08:15:00"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "body": {
+    "id": 2,
+    "accountNumber": "WF0000000002",
+    "holderName": "Robert Johnson",
+    "type": "SAVINGS",
+    "status": "FROZEN",
+    "balance": 58210.00,
+    "createdAt": "2018-11-02T14:05:00"
+  }
+}

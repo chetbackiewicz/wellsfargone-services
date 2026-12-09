@@ -1,0 +1,24 @@
+# Wells Fargone Services
+
+Wells Fargone is a retail bank with 60 production Java services like the three in this repo. They
+were built over a decade by teams that have since moved on, they run on Spring Boot and JDK
+versions that are past open-source support, and nobody dares touch them without a safety net. This
+repo is a small, realistic stand-in for that estate: three independent Maven projects, plus golden
+request/response contracts that pin down exactly how each API behaves today.
+
+| Service | Stack | Port | What it does |
+| --- | --- | --- | --- |
+| `account-service` | Spring Boot 2.7.18, Java 11 | 8081 | Deposit account master (`/api/accounts`), HTTP Basic |
+| `payments-service` | Spring Boot 2.7.18, Java 11 | 8082 | Payment initiation, release and fraud hold (`/api/payments`) |
+| `loan-service` | Spring Boot 3.5.16, Java 17 | 8083 | Loan applications and repayments (`/api/loans`) |
+
+## Quick start
+
+```sh
+make all                              # build, test and contract-check every service
+make test SERVICE=loan-service        # one service
+make contract SERVICE=payments-service
+```
+
+Requirements: GNU make, Maven 3.9+, `curl`, `jq` 1.7+, `python3`, and JDK 11 and JDK 17. See
+[AGENTS.md](AGENTS.md) for how the JDKs are located and for the contract rules.

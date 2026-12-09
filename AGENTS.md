@@ -1,0 +1,65 @@
+# AGENTS.md
+
+Guidance for humans and coding agents working in this repo.
+
+## Services
+
+Each service is its own Maven project (own `pom.xml`, no parent or multi-module build) and its own
+Spring Boot app with an in-memory H2 database seeded from `src/main/resources/data.sql`.
+
+| Service | Boot | JDK | What it does |
+| --- | --- | --- | --- |
+| `account-service` | 2.7.18 | **11** | Open, list, look up, search (by holder) and change status (ACTIVE, FROZEN, CLOSED) of deposit accounts. HTTP Basic via `WebSecurityConfigurerAdapter`, Swagger docs from springfox 3.0.0, `javax.*`. About 20 seeded accounts. |
+| `payments-service` | 2.7.18 | **11** | Create, get, list, release and hold payments. Checks the account is ACTIVE by calling account-service with `RestTemplate`. Config is `@ConstructorBinding` `@ConfigurationProperties`. `javax.*`. About 30 seeded payments. `GET /api/payments/` (trailing slash) is a supported call, because the UI client uses it. |
+| `loan-service` | 3.5.16 | **17** | Create loan applications, get and list loans, record repayments. `jakarta.*`, a custom Jackson 2 `MoneySerializer` (money as a two-decimal string), ISO-8601 dates. Tests use `@MockBean`. |
+
+The JDK is declared by `<java.version>` in each `pom.xml`. The Makefile and
+`scripts/contract-check.sh` read it from there. Do not run a service under a different JDK.
+
+`scripts/with-jdk.sh <major> <cmd>` finds the JDK: it checks `JAVA_HOME_<major>`, then
+`JAVA_HOME_<major>_X64` (set by `actions/setup-java`), macOS `java_home`, `JAVA_HOME`, then
+`/usr/lib/jvm`. If a JDK is in a non-standard place, export `JAVA_HOME_11` or `JAVA_HOME_17`.
+
+## Build and test
+
+```sh
+make build                          # package every service (tests skipped)
+make test                           # unit and integration tests for every service
+make contract SERVICE=<service>     # replay the contracts against a freshly started service
+make all                            # build, test, then contract-check every service
+```
+
+`build`, `test` and `all` take an optional `SERVICE=<name>`. `make contract` requires it.
+Without make: `JAVA_HOME=<jdk> mvn -f <service>/pom.xml test`.
+
+Service-level test depth differs on purpose: account-service has one unit test, payments-service has
+MockMvc tests plus a WireMock stub of account-service, and loan-service has `@MockBean` tests.
+
+## Contracts are the source of truth
+
+`contracts/<service>/NN-name.request.json` and `NN-name.response.json` are golden pairs that cover
+every endpoint, including the trailing-slash call to payments-service and an unauthenticated call to
+account-service that must return 401.
+
+- The golden files define the API behavior. If code and a golden file disagree, the code is wrong,
+  unless the API change is intentional and reviewed.
+- Never edit a golden file to make a failing check pass. Never re-record (`RECORD=1`) without
+  reading the diff line by line. Any change to a golden file needs a stated reason in the commit.
+- `scripts/contract-check.sh <service>` builds the service, starts it on a free port, replays the
+  requests in filename order against a fresh database, and diffs status and body.
+  It ignores `id` (numbers), and `timestamp`, `createdAt` and `updatedAt` (only when they are
+  ISO-8601 strings), see `scripts/normalize.jq`. Everything else must match exactly: field order is
+  ignored, but number formatting, string formats and extra or missing fields are not.
+- `contracts/<service>/contract.env` holds Basic auth credentials and declares dependencies.
+  payments-service depends on account-service, so the script starts a real account-service first.
+- The check runs headless and needs no ports other than free ones it picks itself.
+
+Request file format: `{"method": "POST", "path": "/api/x", "auth": true, "body": {...}}`.
+`auth` defaults to true (uses `contract.env` credentials) and `body` is optional.
+Response file format: `{"status": 200, "body": {...}}`. `body` is `null` when the response is empty.
+
+## Conventions
+
+- Keep the three projects independent. Do not add a parent POM or share code between them.
+- API error bodies look like `{status, error, message, timestamp, fieldErrors?}`.
+- CI (`.github/workflows/ci.yml`) runs `make test` and `make contract` for each service.

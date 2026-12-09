@@ -1,0 +1,9 @@
+{
+  "status": 422,
+  "body": {
+    "status": 422,
+    "error": "Unprocessable Entity",
+    "message": "Amount exceeds the single payment limit of 50000.00",
+    "timestamp": "2026-12-09T09:30:50.473615"
+  }
+}

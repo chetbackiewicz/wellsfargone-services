@@ -1,0 +1,12 @@
+{
+  "status": 201,
+  "body": {
+    "id": 31,
+    "accountId": 1,
+    "amount": 250.00,
+    "currency": "USD",
+    "payee": "Con Edison",
+    "status": "PENDING",
+    "createdAt": "2026-12-09T09:30:50.21025"
+  }
+}

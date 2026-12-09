@@ -1,0 +1,31 @@
+SERVICES := account-service payments-service loan-service
+# `make test SERVICE=loan-service` limits build/test/all to one service.
+TARGETS  := $(if $(SERVICE),$(SERVICE),$(SERVICES))
+JDK_OF    = $(shell sed -n 's:.*<java.version>\(.*\)</java.version>.*:\1:p' $(1)/pom.xml | head -1)
+WITH_JDK  = ./scripts/with-jdk.sh $(call JDK_OF,$(1))
+
+# The per-service build-%, test-% and contract-% targets are pattern rules, so they must not be .PHONY.
+.PHONY: all build test contract contract-all
+
+all: build test contract-all
+
+build: $(addprefix build-,$(TARGETS))
+
+test: $(addprefix test-,$(TARGETS))
+
+# make contract SERVICE=payments-service
+contract:
+	@test -n "$(SERVICE)" || { echo "usage: make contract SERVICE=<$(SERVICES)>"; exit 2; }
+	./scripts/contract-check.sh $(SERVICE)
+
+contract-all: $(addprefix contract-,$(TARGETS))
+	@echo "all contracts matched"
+
+build-%:
+	$(call WITH_JDK,$*) mvn -B -q -f $*/pom.xml -DskipTests package
+
+test-%:
+	$(call WITH_JDK,$*) mvn -B -f $*/pom.xml test
+
+contract-%:
+	./scripts/contract-check.sh $*

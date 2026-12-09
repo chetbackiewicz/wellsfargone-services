@@ -1,0 +1,9 @@
+{
+  "status": 409,
+  "body": {
+    "status": 409,
+    "error": "Conflict",
+    "message": "Account 9 cannot move from CLOSED to ACTIVE",
+    "timestamp": "2026-12-09T09:30:20.498961"
+  }
+}

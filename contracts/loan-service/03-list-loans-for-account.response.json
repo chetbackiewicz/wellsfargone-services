@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "id": 1,
+      "accountId": 1,
+      "principal": "15000.00",
+      "annualRatePercent": 6.50,
+      "termMonths": 48,
+      "status": "APPROVED",
+      "outstandingBalance": "11250.00",
+      "createdAt": "2023-09-12T14:30:00Z"
+    },
+    {
+      "id": 4,
+      "accountId": 1,
+      "principal": "400000.00",
+      "annualRatePercent": 4.75,
+      "termMonths": 240,
+      "status": "PENDING_REVIEW",
+      "outstandingBalance": "400000.00",
+      "createdAt": "2024-05-06T11:10:00Z"
+    }
+  ]
+}

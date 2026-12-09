@@ -1,0 +1,7 @@
+{
+  "method": "PUT",
+  "path": "/api/accounts/2/status",
+  "body": {
+    "status": "DORMANT"
+  }
+}

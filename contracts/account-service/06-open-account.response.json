@@ -1,0 +1,12 @@
+{
+  "status": 201,
+  "body": {
+    "id": 21,
+    "accountNumber": "WF0000000021",
+    "holderName": "Grace Hopper",
+    "type": "SAVINGS",
+    "status": "ACTIVE",
+    "balance": 2500.00,
+    "createdAt": "2026-12-09T09:30:20.220682"
+  }
+}

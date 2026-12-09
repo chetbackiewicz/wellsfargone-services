@@ -1,0 +1,9 @@
+{
+  "status": 404,
+  "body": {
+    "status": 404,
+    "message": "Loan 999 not found",
+    "error": "Not Found",
+    "timestamp": "2026-12-09T17:30:31.276941Z"
+  }
+}

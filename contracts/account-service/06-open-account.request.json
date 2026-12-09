@@ -1,0 +1,9 @@
+{
+  "method": "POST",
+  "path": "/api/accounts",
+  "body": {
+    "holderName": "Grace Hopper",
+    "type": "SAVINGS",
+    "initialDeposit": "2500.00"
+  }
+}

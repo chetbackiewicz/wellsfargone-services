@@ -1,0 +1,7 @@
+{
+  "method": "POST",
+  "path": "/api/payments/4/hold",
+  "body": {
+    "reason": "Second review"
+  }
+}

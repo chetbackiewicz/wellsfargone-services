@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/loans",
+  "body": {
+    "accountId": 2,
+    "principal": "400000.00",
+    "annualRatePercent": 4.75,
+    "termMonths": 240
+  }
+}

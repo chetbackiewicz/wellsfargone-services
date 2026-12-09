@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/payments",
+  "body": {
+    "accountId": 7,
+    "amount": "250.00",
+    "currency": "USD",
+    "payee": "Con Edison"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": 422,
+  "body": {
+    "status": 422,
+    "message": "Repayment exceeds outstanding balance of 9375.00",
+    "error": "Unprocessable Entity",
+    "timestamp": "2026-12-09T17:30:31.590541Z"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "body": [
+    {"id":1,"accountNumber":"WF0000000001","holderName":"Margaret Smith","type":"CHECKING","status":"ACTIVE","balance":12450.75,"createdAt":"2019-03-14T09:30:00"},
+    {"id":2,"accountNumber":"WF0000000002","holderName":"Robert Johnson","type":"SAVINGS","status":"ACTIVE","balance":58210.00,"createdAt":"2018-11-02T14:05:00"},
+    {"id":3,"accountNumber":"WF0000000003","holderName":"Linda Williams","type":"CHECKING","status":"ACTIVE","balance":3120.40,"createdAt":"2020-01-21T10:12:00"},
+    {"id":4,"accountNumber":"WF0000000004","holderName":"James Brown","type":"CHECKING","status":"ACTIVE","balance":845.15,"createdAt":"2021-06-30T16:45:00"},
+    {"id":5,"accountNumber":"WF0000000005","holderName":"Patricia Davis","type":"SAVINGS","status":"ACTIVE","balance":22900.00,"createdAt":"2017-09-09T08:00:00"},
+    {"id":6,"accountNumber":"WF0000000006","holderName":"Michael Miller","type":"MONEY_MARKET","status":"ACTIVE","balance":150000.00,"createdAt":"2016-04-18T11:20:00"},
+    {"id":7,"accountNumber":"WF0000000007","holderName":"Barbara Wilson","type":"CHECKING","status":"FROZEN","balance":2310.60,"createdAt":"2019-08-27T13:33:00"},
+    {"id":8,"accountNumber":"WF0000000008","holderName":"William Moore","type":"SAVINGS","status":"ACTIVE","balance":9700.25,"createdAt":"2022-02-14T09:00:00"},
+    {"id":9,"accountNumber":"WF0000000009","holderName":"Elizabeth Taylor","type":"CHECKING","status":"CLOSED","balance":0.00,"createdAt":"2015-12-01T15:10:00"},
+    {"id":10,"accountNumber":"WF0000000010","holderName":"David Anderson","type":"CHECKING","status":"ACTIVE","balance":4380.90,"createdAt":"2020-10-05T12:00:00"},
+    {"id":11,"accountNumber":"WF0000000011","holderName":"Jennifer Thomas","type":"SAVINGS","status":"ACTIVE","balance":31250.00,"createdAt":"2018-05-23T10:40:00"},
+    {"id":12,"accountNumber":"WF0000000012","holderName":"Richard Jackson","type":"CHECKING","status":"ACTIVE","balance":1275.35,"createdAt":"2023-03-08T17:25:00"},
+    {"id":13,"accountNumber":"WF0000000013","holderName":"Susan White","type":"MONEY_MARKET","status":"FROZEN","balance":87500.00,"createdAt":"2017-01-30T09:15:00"},
+    {"id":14,"accountNumber":"WF0000000014","holderName":"Joseph Harris","type":"CHECKING","status":"ACTIVE","balance":6420.10,"createdAt":"2021-11-11T11:11:00"},
+    {"id":15,"accountNumber":"WF0000000015","holderName":"Jessica Martin","type":"SAVINGS","status":"ACTIVE","balance":18340.55,"createdAt":"2019-07-04T14:50:00"},
+    {"id":16,"accountNumber":"WF0000000016","holderName":"Thomas Thompson","type":"CHECKING","status":"ACTIVE","balance":990.00,"createdAt":"2022-09-19T08:30:00"},
+    {"id":17,"accountNumber":"WF0000000017","holderName":"Sarah Garcia","type":"CHECKING","status":"FROZEN","balance":120.45,"createdAt":"2023-06-02T16:00:00"},
+    {"id":18,"accountNumber":"WF0000000018","holderName":"Charles Martinez","type":"SAVINGS","status":"ACTIVE","balance":45010.80,"createdAt":"2016-10-27T10:05:00"},
+    {"id":19,"accountNumber":"WF0000000019","holderName":"Karen Robinson","type":"CHECKING","status":"CLOSED","balance":0.00,"createdAt":"2014-02-17T13:00:00"},
+    {"id":20,"accountNumber":"WF0000000020","holderName":"Daniel Smith","type":"CHECKING","status":"ACTIVE","balance":7315.20,"createdAt":"2024-01-09T09:45:00"}
+  ]
+}

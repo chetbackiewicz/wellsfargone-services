@@ -1,0 +1,11 @@
+{
+  "status": 201,
+  "body": {
+    "id": 5,
+    "loanId": 1,
+    "amount": "1875.00",
+    "paidOn": "2024-05-01",
+    "balanceAfter": "9375.00",
+    "createdAt": "2026-12-09T17:30:31.557207Z"
+  }
+}

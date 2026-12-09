@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "body": {
+    "id": 4,
+    "accountId": 1,
+    "amount": 2500.00,
+    "currency": "USD",
+    "payee": "Northgate Motors",
+    "status": "RELEASED",
+    "holdReason": "Amount unusual for account history",
+    "createdAt": "2024-05-21T11:05:00"
+  }
+}

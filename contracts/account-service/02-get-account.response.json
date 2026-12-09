@@ -1,0 +1,12 @@
+{
+  "status": 200,
+  "body": {
+    "id": 1,
+    "accountNumber": "WF0000000001",
+    "holderName": "Margaret Smith",
+    "type": "CHECKING",
+    "status": "ACTIVE",
+    "balance": 12450.75,
+    "createdAt": "2019-03-14T09:30:00"
+  }
+}

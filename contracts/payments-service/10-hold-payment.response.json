@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "body": {
+    "id": 2,
+    "accountId": 1,
+    "amount": 899.99,
+    "currency": "USD",
+    "payee": "Hudson Property Mgmt",
+    "status": "HELD",
+    "holdReason": "Velocity check triggered",
+    "createdAt": "2024-05-20T09:40:00"
+  }
+}

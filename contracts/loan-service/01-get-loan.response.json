@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "body": {
+    "id": 1,
+    "accountId": 1,
+    "principal": "15000.00",
+    "annualRatePercent": 6.50,
+    "termMonths": 48,
+    "status": "APPROVED",
+    "outstandingBalance": "11250.00",
+    "createdAt": "2023-09-12T14:30:00Z"
+  }
+}

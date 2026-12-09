@@ -1,0 +1,13 @@
+{
+  "status": 400,
+  "body": {
+    "status": 400,
+    "message": "Validation failed",
+    "fieldErrors": {
+      "principal": "must be greater than or equal to 500.00",
+      "termMonths": "must be greater than or equal to 6"
+    },
+    "error": "Bad Request",
+    "timestamp": "2026-12-09T17:30:31.525228Z"
+  }
+}

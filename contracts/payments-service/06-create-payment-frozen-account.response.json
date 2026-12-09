@@ -1,0 +1,9 @@
+{
+  "status": 422,
+  "body": {
+    "status": 422,
+    "error": "Unprocessable Entity",
+    "message": "Account 7 is FROZEN; payments require an ACTIVE account",
+    "timestamp": "2026-12-09T09:30:50.306911"
+  }
+}

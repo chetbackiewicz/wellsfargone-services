@@ -1,0 +1,9 @@
+{
+  "status": 404,
+  "body": {
+    "status": 404,
+    "error": "Not Found",
+    "message": "Account 999 not found",
+    "timestamp": "2026-12-09T09:30:20.662325"
+  }
+}
