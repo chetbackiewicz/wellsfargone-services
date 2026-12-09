@@ -11,8 +11,9 @@ public class CreditPolicy {
     private final BigDecimal autoApproveLimit;
     private final BigDecimal manualReviewLimit;
 
-    public CreditPolicy(@Value("${wellsfargone.loans.auto-approve-limit}") BigDecimal autoApproveLimit,
-                        @Value("${wellsfargone.loans.manual-review-limit}") BigDecimal manualReviewLimit) {
+    public CreditPolicy(
+            @Value("${wellsfargone.loans.auto-approve-limit}") BigDecimal autoApproveLimit,
+            @Value("${wellsfargone.loans.manual-review-limit}") BigDecimal manualReviewLimit) {
         this.autoApproveLimit = autoApproveLimit;
         this.manualReviewLimit = manualReviewLimit;
     }
@@ -21,6 +22,8 @@ public class CreditPolicy {
         if (principal.compareTo(autoApproveLimit) <= 0) {
             return LoanStatus.APPROVED;
         }
-        return principal.compareTo(manualReviewLimit) <= 0 ? LoanStatus.PENDING_REVIEW : LoanStatus.REJECTED;
+        return principal.compareTo(manualReviewLimit) <= 0
+                ? LoanStatus.PENDING_REVIEW
+                : LoanStatus.REJECTED;
     }
 }

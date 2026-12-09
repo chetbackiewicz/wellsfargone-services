@@ -17,11 +17,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class AccountServiceTest {
 
-    @Mock
-    private AccountRepository repository;
+    @Mock private AccountRepository repository;
 
-    @InjectMocks
-    private AccountService service;
+    @InjectMocks private AccountService service;
 
     @Test
     void closedAccountCannotBeReactivated() {
@@ -29,7 +27,9 @@ class AccountServiceTest {
         closed.setStatus(AccountStatus.CLOSED);
         when(repository.findById(9L)).thenReturn(Optional.of(closed));
 
-        assertThrows(IllegalStatusTransitionException.class, () -> service.updateStatus(9L, AccountStatus.ACTIVE));
+        assertThrows(
+                IllegalStatusTransitionException.class,
+                () -> service.updateStatus(9L, AccountStatus.ACTIVE));
         assertEquals(AccountStatus.CLOSED, closed.getStatus());
     }
 }

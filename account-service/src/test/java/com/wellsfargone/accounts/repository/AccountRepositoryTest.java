@@ -17,8 +17,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 @DataJpaTest
 class AccountRepositoryTest {
 
-    @Autowired
-    private AccountRepository repository;
+    @Autowired private AccountRepository repository;
 
     private static List<String> holders(List<Account> accounts) {
         return accounts.stream().map(Account::getHolderName).collect(Collectors.toList());

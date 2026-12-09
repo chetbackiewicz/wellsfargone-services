@@ -26,8 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Api(tags = "Accounts")
 public class AccountController {
 
-    @Autowired
-    private AccountService accountService;
+    @Autowired private AccountService accountService;
 
     @GetMapping
     @ApiOperation("List all accounts")
@@ -56,7 +55,8 @@ public class AccountController {
 
     @PutMapping("/{id}/status")
     @ApiOperation("Set account status to ACTIVE, FROZEN or CLOSED")
-    public Account updateStatus(@PathVariable Long id, @Valid @RequestBody UpdateStatusRequest request) {
+    public Account updateStatus(
+            @PathVariable Long id, @Valid @RequestBody UpdateStatusRequest request) {
         return accountService.updateStatus(id, request.getStatus());
     }
 }

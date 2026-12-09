@@ -42,8 +42,11 @@ public class LoanController {
     }
 
     @PostMapping("/{id}/repayments")
-    public ResponseEntity<Repayment> recordRepayment(@PathVariable Long id, @Valid @RequestBody RepaymentRequest request) {
+    public ResponseEntity<Repayment> recordRepayment(
+            @PathVariable Long id, @Valid @RequestBody RepaymentRequest request) {
         Repayment repayment = loanService.recordRepayment(id, request);
-        return ResponseEntity.created(URI.create("/api/loans/" + id + "/repayments/" + repayment.getId())).body(repayment);
+        return ResponseEntity.created(
+                        URI.create("/api/loans/" + id + "/repayments/" + repayment.getId()))
+                .body(repayment);
     }
 }

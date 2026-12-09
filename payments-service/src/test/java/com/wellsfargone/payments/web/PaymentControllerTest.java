@@ -32,11 +32,9 @@ class PaymentControllerTest {
     private static final String VALID_BODY =
             "{\"accountId\":1,\"amount\":250.00,\"currency\":\"USD\",\"payee\":\"Con Edison\"}";
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @MockBean
-    private PaymentService paymentService;
+    @MockBean private PaymentService paymentService;
 
     private Payment payment(long id, PaymentStatus status) {
         Payment p = new Payment();
@@ -90,15 +88,21 @@ class PaymentControllerTest {
     void createReturns201WithLocation() throws Exception {
         when(paymentService.create(any())).thenReturn(payment(31, PaymentStatus.PENDING));
 
-        mockMvc.perform(post("/api/payments").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+        mockMvc.perform(
+                        post("/api/payments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(VALID_BODY))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/payments/31"));
     }
 
     @Test
     void createRejectsInvalidBody() throws Exception {
-        mockMvc.perform(post("/api/payments").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accountId\":1,\"amount\":-5,\"currency\":\"usd\",\"payee\":\"\"}"))
+        mockMvc.perform(
+                        post("/api/payments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"accountId\":1,\"amount\":-5,\"currency\":\"usd\",\"payee\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.amount").exists())
                 .andExpect(jsonPath("$.fieldErrors.currency").exists())
@@ -109,23 +113,32 @@ class PaymentControllerTest {
     void createForUnknownAccountIs404() throws Exception {
         when(paymentService.create(any())).thenThrow(new AccountNotFoundException(1L));
 
-        mockMvc.perform(post("/api/payments").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY))
+        mockMvc.perform(
+                        post("/api/payments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(VALID_BODY))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void holdRequiresReason() throws Exception {
-        mockMvc.perform(post("/api/payments/2/hold").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(
+                        post("/api/payments/2/hold")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void holdAndReleaseReturnUpdatedPayment() throws Exception {
-        when(paymentService.hold(eq(2L), eq("velocity check"))).thenReturn(payment(2, PaymentStatus.HELD));
+        when(paymentService.hold(eq(2L), eq("velocity check")))
+                .thenReturn(payment(2, PaymentStatus.HELD));
         when(paymentService.release(2L)).thenReturn(payment(2, PaymentStatus.RELEASED));
 
-        mockMvc.perform(post("/api/payments/2/hold").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reason\":\"velocity check\"}"))
+        mockMvc.perform(
+                        post("/api/payments/2/hold")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"reason\":\"velocity check\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("HELD"));
         mockMvc.perform(post("/api/payments/2/release"))
@@ -135,9 +148,10 @@ class PaymentControllerTest {
 
     @Test
     void releasingTwiceIsAConflict() throws Exception {
-        when(paymentService.release(1L)).thenThrow(new InvalidPaymentStateException(1L, PaymentStatus.RELEASED, "released"));
+        when(paymentService.release(1L))
+                .thenThrow(
+                        new InvalidPaymentStateException(1L, PaymentStatus.RELEASED, "released"));
 
-        mockMvc.perform(post("/api/payments/1/release"))
-                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/payments/1/release")).andExpect(status().isConflict());
     }
 }

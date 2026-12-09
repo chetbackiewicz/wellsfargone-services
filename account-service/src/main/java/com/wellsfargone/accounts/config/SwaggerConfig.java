@@ -14,8 +14,16 @@ public class SwaggerConfig {
     @Bean
     public Docket accountsApi() {
         return new Docket(DocumentationType.OAS_30)
-                .apiInfo(new ApiInfo("Account Service", "Wells Fargone deposit account master", "3.8",
-                        null, null, null, null, java.util.Collections.emptyList()))
+                .apiInfo(
+                        new ApiInfo(
+                                "Account Service",
+                                "Wells Fargone deposit account master",
+                                "3.8",
+                                null,
+                                null,
+                                null,
+                                null,
+                                java.util.Collections.emptyList()))
                 .select()
                 .apis(RequestHandlerSelectors.basePackage("com.wellsfargone.accounts.web"))
                 .paths(PathSelectors.ant("/api/**"))

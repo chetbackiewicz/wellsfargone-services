@@ -53,18 +53,59 @@ public class Loan {
         }
     }
 
-    public Long getId() { return id; }
-    public Long getAccountId() { return accountId; }
-    public void setAccountId(Long accountId) { this.accountId = accountId; }
-    public BigDecimal getPrincipal() { return principal; }
-    public void setPrincipal(BigDecimal principal) { this.principal = principal; }
-    public BigDecimal getAnnualRatePercent() { return annualRatePercent; }
-    public void setAnnualRatePercent(BigDecimal annualRatePercent) { this.annualRatePercent = annualRatePercent; }
-    public Integer getTermMonths() { return termMonths; }
-    public void setTermMonths(Integer termMonths) { this.termMonths = termMonths; }
-    public LoanStatus getStatus() { return status; }
-    public void setStatus(LoanStatus status) { this.status = status; }
-    public BigDecimal getOutstandingBalance() { return outstandingBalance; }
-    public void setOutstandingBalance(BigDecimal outstandingBalance) { this.outstandingBalance = outstandingBalance; }
-    public Instant getCreatedAt() { return createdAt; }
+    public Long getId() {
+        return id;
+    }
+
+    public Long getAccountId() {
+        return accountId;
+    }
+
+    public void setAccountId(Long accountId) {
+        this.accountId = accountId;
+    }
+
+    public BigDecimal getPrincipal() {
+        return principal;
+    }
+
+    public void setPrincipal(BigDecimal principal) {
+        this.principal = principal;
+    }
+
+    public BigDecimal getAnnualRatePercent() {
+        return annualRatePercent;
+    }
+
+    public void setAnnualRatePercent(BigDecimal annualRatePercent) {
+        this.annualRatePercent = annualRatePercent;
+    }
+
+    public Integer getTermMonths() {
+        return termMonths;
+    }
+
+    public void setTermMonths(Integer termMonths) {
+        this.termMonths = termMonths;
+    }
+
+    public LoanStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(LoanStatus status) {
+        this.status = status;
+    }
+
+    public BigDecimal getOutstandingBalance() {
+        return outstandingBalance;
+    }
+
+    public void setOutstandingBalance(BigDecimal outstandingBalance) {
+        this.outstandingBalance = outstandingBalance;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
 }

@@ -1,5 +1,6 @@
 package com.wellsfargone.accounts.web;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -12,7 +13,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.wellsfargone.accounts.domain.Account;
 import com.wellsfargone.accounts.domain.AccountStatus;
@@ -37,22 +37,23 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @WebMvcTest(AccountController.class)
-@TestPropertySource(properties = {
-        "wellsfargone.security.username=test-user",
-        "wellsfargone.security.password=test-pass"
-})
+@TestPropertySource(
+        properties = {
+            "wellsfargone.security.username=test-user",
+            "wellsfargone.security.password=test-pass"
+        })
 class AccountControllerTest {
 
     private static final String AUTH = basic("test-user", "test-pass");
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @MockBean
-    private AccountService accountService;
+    @MockBean private AccountService accountService;
 
     private static String basic(String user, String password) {
-        return "Basic " + Base64.getEncoder().encodeToString((user + ":" + password).getBytes(StandardCharsets.UTF_8));
+        return "Basic "
+                + Base64.getEncoder()
+                        .encodeToString((user + ":" + password).getBytes(StandardCharsets.UTF_8));
     }
 
     private static MockHttpServletRequestBuilder authed(MockHttpServletRequestBuilder request) {
@@ -80,24 +81,30 @@ class AccountControllerTest {
 
     @Test
     void requestWithWrongPasswordIs401() throws Exception {
-        mockMvc.perform(get("/api/accounts").header(HttpHeaders.AUTHORIZATION, basic("test-user", "wrong")))
+        mockMvc.perform(
+                        get("/api/accounts")
+                                .header(HttpHeaders.AUTHORIZATION, basic("test-user", "wrong")))
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(accountService);
     }
 
     @Test
     void writeWithoutCredentialsIs401() throws Exception {
-        mockMvc.perform(post("/api/accounts").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"holderName\":\"Grace Hopper\",\"type\":\"SAVINGS\"}"))
+        mockMvc.perform(
+                        post("/api/accounts")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"holderName\":\"Grace Hopper\",\"type\":\"SAVINGS\"}"))
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(accountService);
     }
 
     @Test
     void listReturnsAllAccounts() throws Exception {
-        when(accountService.list()).thenReturn(List.of(
-                account(1, "Margaret Smith", AccountStatus.ACTIVE),
-                account(2, "Robert Johnson", AccountStatus.FROZEN)));
+        when(accountService.list())
+                .thenReturn(
+                        List.of(
+                                account(1, "Margaret Smith", AccountStatus.ACTIVE),
+                                account(2, "Robert Johnson", AccountStatus.FROZEN)));
 
         mockMvc.perform(authed(get("/api/accounts")))
                 .andExpect(status().isOk())
@@ -109,9 +116,11 @@ class AccountControllerTest {
 
     @Test
     void searchByHolderReturnsMatches() throws Exception {
-        when(accountService.searchByHolder("smith")).thenReturn(List.of(
-                account(1, "Margaret Smith", AccountStatus.ACTIVE),
-                account(20, "Daniel Smith", AccountStatus.ACTIVE)));
+        when(accountService.searchByHolder("smith"))
+                .thenReturn(
+                        List.of(
+                                account(1, "Margaret Smith", AccountStatus.ACTIVE),
+                                account(20, "Daniel Smith", AccountStatus.ACTIVE)));
 
         mockMvc.perform(authed(get("/api/accounts/search").param("holder", "smith")))
                 .andExpect(status().isOk())
@@ -173,15 +182,20 @@ class AccountControllerTest {
 
     @Test
     void openReturns201WithLocation() throws Exception {
-        when(accountService.open(any())).thenReturn(account(21, "Grace Hopper", AccountStatus.ACTIVE));
+        when(accountService.open(any()))
+                .thenReturn(account(21, "Grace Hopper", AccountStatus.ACTIVE));
 
-        mockMvc.perform(authed(post("/api/accounts")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"holderName\":\"Grace Hopper\",\"type\":\"SAVINGS\",\"initialDeposit\":\"2500.00\"}"))
+        mockMvc.perform(
+                        authed(post("/api/accounts"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"holderName\":\"Grace Hopper\",\"type\":\"SAVINGS\",\"initialDeposit\":\"2500.00\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/accounts/21"))
                 .andExpect(jsonPath("$.accountNumber").value("WF0000000021"));
 
-        ArgumentCaptor<OpenAccountRequest> captor = ArgumentCaptor.forClass(OpenAccountRequest.class);
+        ArgumentCaptor<OpenAccountRequest> captor =
+                ArgumentCaptor.forClass(OpenAccountRequest.class);
         verify(accountService).open(captor.capture());
         assertEquals("Grace Hopper", captor.getValue().getHolderName());
         assertEquals(AccountType.SAVINGS, captor.getValue().getType());
@@ -190,20 +204,27 @@ class AccountControllerTest {
 
     @Test
     void openWithInvalidBodyListsFieldErrors() throws Exception {
-        mockMvc.perform(authed(post("/api/accounts")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"holderName\":\"\",\"initialDeposit\":\"-5.00\"}"))
+        mockMvc.perform(
+                        authed(post("/api/accounts"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"holderName\":\"\",\"initialDeposit\":\"-5.00\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Validation failed"))
                 .andExpect(jsonPath("$.fieldErrors.holderName").value("must not be blank"))
                 .andExpect(jsonPath("$.fieldErrors.type").value("must not be null"))
-                .andExpect(jsonPath("$.fieldErrors.initialDeposit").value("must be greater than or equal to 0.00"));
+                .andExpect(
+                        jsonPath("$.fieldErrors.initialDeposit")
+                                .value("must be greater than or equal to 0.00"));
         verify(accountService, never()).open(any());
     }
 
     @Test
     void openWithTooManyDecimalsIsValidationError() throws Exception {
-        mockMvc.perform(authed(post("/api/accounts")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"holderName\":\"Grace Hopper\",\"type\":\"SAVINGS\",\"initialDeposit\":\"1.005\"}"))
+        mockMvc.perform(
+                        authed(post("/api/accounts"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"holderName\":\"Grace Hopper\",\"type\":\"SAVINGS\",\"initialDeposit\":\"1.005\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.initialDeposit").exists());
         verify(accountService, never()).open(any());
@@ -211,7 +232,10 @@ class AccountControllerTest {
 
     @Test
     void openWithMalformedJsonIsMalformed() throws Exception {
-        mockMvc.perform(authed(post("/api/accounts")).contentType(MediaType.APPLICATION_JSON).content("{"))
+        mockMvc.perform(
+                        authed(post("/api/accounts"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Malformed request"));
         verifyNoInteractions(accountService);
@@ -222,8 +246,10 @@ class AccountControllerTest {
         when(accountService.updateStatus(2L, AccountStatus.FROZEN))
                 .thenReturn(account(2, "Robert Johnson", AccountStatus.FROZEN));
 
-        mockMvc.perform(authed(put("/api/accounts/2/status")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"FROZEN\"}"))
+        mockMvc.perform(
+                        authed(put("/api/accounts/2/status"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"status\":\"FROZEN\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(2))
                 .andExpect(jsonPath("$.status").value("FROZEN"));
@@ -231,8 +257,10 @@ class AccountControllerTest {
 
     @Test
     void updateStatusWithUnknownValueIsMalformed() throws Exception {
-        mockMvc.perform(authed(put("/api/accounts/2/status")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"DORMANT\"}"))
+        mockMvc.perform(
+                        authed(put("/api/accounts/2/status"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"status\":\"DORMANT\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Malformed request"));
         verifyNoInteractions(accountService);
@@ -240,7 +268,10 @@ class AccountControllerTest {
 
     @Test
     void updateStatusWithoutStatusIsValidationError() throws Exception {
-        mockMvc.perform(authed(put("/api/accounts/2/status")).contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(
+                        authed(put("/api/accounts/2/status"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Validation failed"))
                 .andExpect(jsonPath("$.fieldErrors.status").value("must not be null"));
@@ -250,21 +281,29 @@ class AccountControllerTest {
     @Test
     void reopeningClosedAccountIsConflict() throws Exception {
         when(accountService.updateStatus(9L, AccountStatus.ACTIVE))
-                .thenThrow(new IllegalStatusTransitionException(9L, AccountStatus.CLOSED, AccountStatus.ACTIVE));
+                .thenThrow(
+                        new IllegalStatusTransitionException(
+                                9L, AccountStatus.CLOSED, AccountStatus.ACTIVE));
 
-        mockMvc.perform(authed(put("/api/accounts/9/status")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"ACTIVE\"}"))
+        mockMvc.perform(
+                        authed(put("/api/accounts/9/status"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"status\":\"ACTIVE\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("Conflict"))
-                .andExpect(jsonPath("$.message").value("Account 9 cannot move from CLOSED to ACTIVE"));
+                .andExpect(
+                        jsonPath("$.message").value("Account 9 cannot move from CLOSED to ACTIVE"));
     }
 
     @Test
     void updateStatusOfUnknownAccountIs404() throws Exception {
-        when(accountService.updateStatus(999L, AccountStatus.FROZEN)).thenThrow(new AccountNotFoundException(999L));
+        when(accountService.updateStatus(999L, AccountStatus.FROZEN))
+                .thenThrow(new AccountNotFoundException(999L));
 
-        mockMvc.perform(authed(put("/api/accounts/999/status")).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"status\":\"FROZEN\"}"))
+        mockMvc.perform(
+                        authed(put("/api/accounts/999/status"))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"status\":\"FROZEN\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Account 999 not found"));
     }

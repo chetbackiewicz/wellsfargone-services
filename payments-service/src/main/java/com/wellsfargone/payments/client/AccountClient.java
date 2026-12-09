@@ -22,7 +22,8 @@ public class AccountClient {
 
     public AccountView getAccount(Long accountId) {
         try {
-            AccountView account = restTemplate.getForObject("/api/accounts/{id}", AccountView.class, accountId);
+            AccountView account =
+                    restTemplate.getForObject("/api/accounts/{id}", AccountView.class, accountId);
             if (account == null) {
                 throw new AccountServiceUnavailableException();
             }

@@ -15,5 +15,7 @@ public class PaymentLimitProperties {
         this.maxAmount = maxAmount;
     }
 
-    public BigDecimal getMaxAmount() { return maxAmount; }
+    public BigDecimal getMaxAmount() {
+        return maxAmount;
+    }
 }
