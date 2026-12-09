@@ -6,8 +6,8 @@ WITH_JDK  = ./scripts/with-jdk.sh $(call JDK_OF,$(1))
 # Extra Maven flags for test runs. CI passes MVN_FLAGS=-Dsurefire.rerunFailingTestsCount=2.
 MVN_FLAGS ?=
 
-# The per-service build-%, test-% and contract-% targets are pattern rules, so they must not be .PHONY.
-.PHONY: all build test contract contract-all
+# The per-service build-%, test-%, contract-%, format-% and lint-% targets are pattern rules, so they must not be .PHONY.
+.PHONY: all build test contract contract-all format lint setup-hooks
 
 all: build test contract-all
 
@@ -31,3 +31,18 @@ test-%:
 
 contract-%:
 	./scripts/contract-check.sh $*
+
+# Rewrite sources with Spotless (google-java-format). Spotless and Checkstyle also run in every build.
+format: $(addprefix format-,$(TARGETS))
+
+lint: $(addprefix lint-,$(TARGETS))
+
+format-%:
+	$(call WITH_JDK,$*) mvn -B -q -f $*/pom.xml spotless:apply
+
+lint-%:
+	$(call WITH_JDK,$*) mvn -B -q -f $*/pom.xml spotless:check checkstyle:check
+
+setup-hooks:
+	git config core.hooksPath .githooks
+	@echo "pre-commit hook installed (runs spotless:check on staged services)"

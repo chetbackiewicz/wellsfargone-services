@@ -56,6 +56,23 @@ summarizes them (slowest, failed and flaky tests). CI passes
 `MVN_FLAGS=-Dsurefire.rerunFailingTestsCount=2`, so a test that only passes on a rerun is reported
 as flaky in the job summary, and CI keeps the Surefire and JaCoCo reports as artifacts.
 
+## Style and validation
+
+Each service runs Spotless (google-java-format 1.24.0, AOSP style) and Checkstyle
+(`<service>/checkstyle.xml`) in Maven's `validate` phase, so every `make build`, `make test` and
+contract check fails on unformatted code or a Checkstyle violation. Tool versions are chosen to run
+on JDK 11.
+
+```sh
+make format SERVICE=<service>   # rewrite sources with Spotless
+make lint SERVICE=<service>     # spotless:check + checkstyle:check only
+make setup-hooks                # once per clone: pre-commit hook runs spotless:check on staged services
+```
+
+Checkstyle enforces Java naming conventions (camelCase methods and fields, PascalCase types,
+UPPER_SNAKE constants, with `log` allowed for loggers), no star or unused imports, method length 60,
+file length 500, cyclomatic complexity 10, and `TODO`/`FIXME` comments must name an issue
+(`TODO(#12)` or `TODO(WF-123)`). Do not loosen `checkstyle.xml` to get a build through.
 ## Contracts are the source of truth
 
 `contracts/<service>/NN-name.request.json` and `NN-name.response.json` are golden pairs that cover

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Pre-commit hook: run the Spotless check for every service that has staged Java or pom changes.
+# Install with `make setup-hooks`. Fix failures with `make format SERVICE=<service>`.
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+services="$(git diff --cached --name-only --diff-filter=ACMR \
+  | { grep -E '^[a-z-]+-service/.*\.(java|xml)$' || true; } | cut -d/ -f1 | sort -u)"
+[ -n "$services" ] || exit 0
+
+status=0
+for svc in $services; do
+  [ -f "$svc/pom.xml" ] || continue
+  jdk="$(sed -n 's:.*<java.version>\(.*\)</java.version>.*:\1:p' "$svc/pom.xml" | head -1)"
+  echo "pre-commit: spotless:check $svc (JDK $jdk)"
+  if ! ./scripts/with-jdk.sh "$jdk" mvn -B -q -f "$svc/pom.xml" spotless:check; then
+    echo "pre-commit: $svc is not formatted. Run: make format SERVICE=$svc" >&2
+    status=1
+  fi
+done
+exit "$status"

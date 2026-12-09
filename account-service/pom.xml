@@ -22,8 +22,15 @@
     <!-- Boot 2.7 manages Surefire 2.22, which cannot rerun failing JUnit 5 tests -->
     <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
     <jacoco.version>0.8.12</jacoco.version>
+    <!-- -DskipTests (make build, contract-check) must also skip the coverage report and gate -->
+    <skipTests>false</skipTests>
     <!-- Line coverage gate: current coverage rounded down to the nearest 5% -->
     <jacoco.line.minimum>0.80</jacoco.line.minimum>
+    <!-- Formatter and linter versions must run on JDK 11, the oldest JDK in this repo -->
+    <spotless.version>2.46.1</spotless.version>
+    <google-java-format.version>1.24.0</google-java-format.version>
+    <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
+    <checkstyle.version>10.21.4</checkstyle.version>
   </properties>
 
   <dependencies>
@@ -68,6 +75,57 @@
         <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
       <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>${spotless.version}</version>
+        <configuration>
+          <java>
+            <googleJavaFormat>
+              <version>${google-java-format.version}</version>
+              <style>AOSP</style>
+            </googleJavaFormat>
+            <removeUnusedImports/>
+          </java>
+        </configuration>
+        <executions>
+          <execution>
+            <id>spotless-check</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>${maven-checkstyle-plugin.version}</version>
+        <dependencies>
+          <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>${checkstyle.version}</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <configLocation>checkstyle.xml</configLocation>
+          <includeTestSourceDirectory>true</includeTestSourceDirectory>
+          <consoleOutput>true</consoleOutput>
+          <failOnViolation>true</failOnViolation>
+          <violationSeverity>warning</violationSeverity>
+        </configuration>
+        <executions>
+          <execution>
+            <id>checkstyle-check</id>
+            <phase>validate</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
@@ -90,6 +148,9 @@
           <execution>
             <id>report</id>
             <phase>test</phase>
+            <configuration>
+              <skip>${skipTests}</skip>
+            </configuration>
             <goals>
               <goal>report</goal>
             </goals>
@@ -101,6 +162,7 @@
               <goal>check</goal>
             </goals>
             <configuration>
+              <skip>${skipTests}</skip>
               <rules>
                 <rule>
                   <element>BUNDLE</element>
