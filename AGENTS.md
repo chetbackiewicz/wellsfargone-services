@@ -16,9 +16,16 @@ Spring Boot app with an in-memory H2 database seeded from `src/main/resources/da
 The JDK is declared by `<java.version>` in each `pom.xml`. The Makefile and
 `scripts/contract-check.sh` read it from there. Do not run a service under a different JDK.
 
-`scripts/with-jdk.sh <major> <cmd>` finds the JDK: it checks `JAVA_HOME_<major>`, then
-`JAVA_HOME_<major>_X64` (set by `actions/setup-java`), macOS `java_home`, `JAVA_HOME`, then
-`/usr/lib/jvm`. If a JDK is in a non-standard place, export `JAVA_HOME_11` or `JAVA_HOME_17`.
+`scripts/with-jdk.sh <11|17|21> <cmd>` runs `<cmd>` under that JDK (21 is supported for the
+upcoming migration). It looks in this order and uses the first match:
+
+1. `JAVA_HOME_<version>`, if set. It must point at a JDK of that version, or the script fails.
+2. `/usr/libexec/java_home -v <version>` (macOS-registered JDKs).
+3. `$(brew --prefix)/opt/openjdk@<version>` (Homebrew kegs, which `java_home` does not see).
+
+If none matches, it exits 127 with a message naming the missing version. Other versions are
+rejected. CI exports `JAVA_HOME_11` and `JAVA_HOME_17` from `actions/setup-java`. On a machine
+without Homebrew, export `JAVA_HOME_<version>=/path/to/jdk`.
 
 ## Build and test
 

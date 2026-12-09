@@ -15,18 +15,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Each service pins its own JDK (see AGENTS.md). setup-java exports JAVA_HOME_11_X64 / JAVA_HOME_17_X64,
-      # which scripts/with-jdk.sh picks up.
       - uses: actions/setup-java@v4
+        id: jdk11
         with:
           distribution: temurin
           java-version: '11'
           cache: maven
       - uses: actions/setup-java@v4
+        id: jdk17
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
+
+      # scripts/with-jdk.sh resolves a JDK from JAVA_HOME_<version> first.
+      - name: Expose JDKs to with-jdk.sh
+        run: |
+          echo "JAVA_HOME_11=${{ steps.jdk11.outputs.path }}" >> "$GITHUB_ENV"
+          echo "JAVA_HOME_17=${{ steps.jdk17.outputs.path }}" >> "$GITHUB_ENV"
 
       - name: Unit and integration tests
         run: make test SERVICE=${{ matrix.service }}
