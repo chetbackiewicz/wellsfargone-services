@@ -6,7 +6,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.2.0</version>
+    <version>2.7.18</version>
     <relativePath/>
   </parent>
 
@@ -17,8 +17,10 @@
   <description>Wells Fargone payment initiation, release and fraud-hold workflow</description>
 
   <properties>
-    <java.version>21</java.version>
+    <java.version>11</java.version>
     <wiremock.version>2.35.2</wiremock.version>
+    <!-- Boot 2.7 manages Surefire 2.22, which cannot rerun failing JUnit 5 tests -->
+    <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
     <jacoco.version>0.8.12</jacoco.version>
     <!-- -DskipTests (make build, contract-check) must also skip the coverage report and gate -->
     <skipTests>false</skipTests>
@@ -34,7 +36,7 @@
   <dependencies>
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-webmvc</artifactId>
+      <artifactId>spring-boot-starter-web</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -49,17 +51,13 @@
       <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
     <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-restclient</artifactId>
-    </dependency>
-    <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
       <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-webmvc-test</artifactId>
+      <artifactId>spring-boot-starter-test</artifactId>
       <scope>test</scope>
     </dependency>
     <dependency>

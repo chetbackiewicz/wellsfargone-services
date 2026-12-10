@@ -2,9 +2,9 @@ package com.wellsfargone.payments.web;
 
 import com.wellsfargone.payments.domain.Payment;
 import com.wellsfargone.payments.service.PaymentService;
-import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import javax.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,7 +24,7 @@ public class PaymentController {
         this.paymentService = paymentService;
     }
 
-    @GetMapping({"", "/"})
+    @GetMapping
     public List<Payment> list(@RequestParam(required = false) Long accountId) {
         return paymentService.list(accountId);
     }
