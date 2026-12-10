@@ -23,22 +23,20 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(properties = "wellsfargone.accounts.password=test-pass")
 @AutoConfigureMockMvc
 class PaymentAccountCheckTest {
 
     @RegisterExtension
-    static WireMockExtension accountService = WireMockExtension.newInstance()
-            .options(wireMockConfig().dynamicPort())
-            .build();
+    static WireMockExtension accountService =
+            WireMockExtension.newInstance().options(wireMockConfig().dynamicPort()).build();
 
     @DynamicPropertySource
     static void accountServiceUrl(DynamicPropertyRegistry registry) {
         registry.add("wellsfargone.accounts.base-url", accountService::baseUrl);
     }
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
     @BeforeEach
     void resetStubs() {
@@ -46,56 +44,87 @@ class PaymentAccountCheckTest {
     }
 
     private String body(long accountId) {
-        return "{\"accountId\":" + accountId + ",\"amount\":250.00,\"currency\":\"USD\",\"payee\":\"Con Edison\"}";
+        return "{\"accountId\":"
+                + accountId
+                + ",\"amount\":250.00,\"currency\":\"USD\",\"payee\":\"Con Edison\"}";
     }
 
     private void stubAccount(long id, String status) {
-        accountService.stubFor(get(urlEqualTo("/api/accounts/" + id))
-                .willReturn(okJson("{\"id\":" + id + ",\"status\":\"" + status + "\",\"holderName\":\"Test\"}")));
+        accountService.stubFor(
+                get(urlEqualTo("/api/accounts/" + id))
+                        .willReturn(
+                                okJson(
+                                        "{\"id\":"
+                                                + id
+                                                + ",\"status\":\""
+                                                + status
+                                                + "\",\"holderName\":\"Test\"}")));
     }
 
     @Test
     void paymentIsCreatedForActiveAccountUsingBasicAuth() throws Exception {
         stubAccount(1, "ACTIVE");
 
-        mockMvc.perform(post("/api/payments").contentType(MediaType.APPLICATION_JSON).content(body(1)))
+        mockMvc.perform(
+                        post("/api/payments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body(1)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.accountId").value(1));
 
-        accountService.verify(getRequestedFor(urlEqualTo("/api/accounts/1"))
-                .withBasicAuth(new com.github.tomakehurst.wiremock.client.BasicCredentials("wf-service", "wf-s3cret")));
+        accountService.verify(
+                getRequestedFor(urlEqualTo("/api/accounts/1"))
+                        .withBasicAuth(
+                                new com.github.tomakehurst.wiremock.client.BasicCredentials(
+                                        "wf-service", "test-pass")));
     }
 
     @Test
     void frozenAccountIsRejected() throws Exception {
         stubAccount(7, "FROZEN");
 
-        mockMvc.perform(post("/api/payments").contentType(MediaType.APPLICATION_JSON).content(body(7)))
+        mockMvc.perform(
+                        post("/api/payments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body(7)))
                 .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.message").value("Account 7 is FROZEN; payments require an ACTIVE account"));
+                .andExpect(
+                        jsonPath("$.message")
+                                .value("Account 7 is FROZEN; payments require an ACTIVE account"));
     }
 
     @Test
     void unknownAccountIs404() throws Exception {
-        accountService.stubFor(get(urlEqualTo("/api/accounts/999")).willReturn(aResponse().withStatus(404)));
+        accountService.stubFor(
+                get(urlEqualTo("/api/accounts/999")).willReturn(aResponse().withStatus(404)));
 
-        mockMvc.perform(post("/api/payments").contentType(MediaType.APPLICATION_JSON).content(body(999)))
+        mockMvc.perform(
+                        post("/api/payments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body(999)))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void accountServiceOutageIs503() throws Exception {
-        accountService.stubFor(get(urlEqualTo("/api/accounts/2")).willReturn(aResponse().withStatus(500)));
+        accountService.stubFor(
+                get(urlEqualTo("/api/accounts/2")).willReturn(aResponse().withStatus(500)));
 
-        mockMvc.perform(post("/api/payments").contentType(MediaType.APPLICATION_JSON).content(body(2)))
+        mockMvc.perform(
+                        post("/api/payments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body(2)))
                 .andExpect(status().isServiceUnavailable());
     }
 
     @Test
     void amountOverLimitNeverCallsAccountService() throws Exception {
-        mockMvc.perform(post("/api/payments").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accountId\":1,\"amount\":50000.01,\"currency\":\"USD\",\"payee\":\"Big Co\"}"))
+        mockMvc.perform(
+                        post("/api/payments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"accountId\":1,\"amount\":50000.01,\"currency\":\"USD\",\"payee\":\"Big Co\"}"))
                 .andExpect(status().isUnprocessableEntity());
 
         accountService.verify(0, getRequestedFor(WireMock.urlMatching(".*")));

@@ -21,9 +21,23 @@ public class ApiError {
         this.fieldErrors = fieldErrors;
     }
 
-    public int getStatus() { return status; }
-    public String getError() { return error; }
-    public String getMessage() { return message; }
-    public Instant getTimestamp() { return timestamp; }
-    public Map<String, String> getFieldErrors() { return fieldErrors; }
+    public int getStatus() {
+        return status;
+    }
+
+    public String getError() {
+        return error;
+    }
+
+    public String getMessage() {
+        return message;
+    }
+
+    public Instant getTimestamp() {
+        return timestamp;
+    }
+
+    public Map<String, String> getFieldErrors() {
+        return fieldErrors;
+    }
 }

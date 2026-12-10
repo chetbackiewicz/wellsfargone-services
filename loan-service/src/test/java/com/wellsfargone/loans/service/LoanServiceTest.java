@@ -21,11 +21,9 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 @SpringBootTest
 class LoanServiceTest {
 
-    @Autowired
-    private LoanService loanService;
+    @Autowired private LoanService loanService;
 
-    @MockBean
-    private CreditPolicy creditPolicy;
+    @MockBean private CreditPolicy creditPolicy;
 
     private CreateLoanRequest application(long accountId, String principal) {
         CreateLoanRequest request = new CreateLoanRequest();
@@ -58,7 +56,9 @@ class LoanServiceTest {
         when(creditPolicy.decide(any(), any())).thenReturn(LoanStatus.REJECTED);
         Loan loan = loanService.apply(application(51L, "5000.00"));
 
-        assertThrows(InvalidLoanStateException.class, () -> loanService.recordRepayment(loan.getId(), repayment("100.00")));
+        assertThrows(
+                InvalidLoanStateException.class,
+                () -> loanService.recordRepayment(loan.getId(), repayment("100.00")));
     }
 
     @Test
@@ -66,7 +66,9 @@ class LoanServiceTest {
         when(creditPolicy.decide(any(), any())).thenReturn(LoanStatus.APPROVED);
         Loan loan = loanService.apply(application(53L, "1000.00"));
 
-        assertThrows(RepaymentRejectedException.class, () -> loanService.recordRepayment(loan.getId(), repayment("1000.01")));
+        assertThrows(
+                RepaymentRejectedException.class,
+                () -> loanService.recordRepayment(loan.getId(), repayment("1000.01")));
     }
 
     @Test
@@ -80,6 +82,8 @@ class LoanServiceTest {
         Loan reloaded = loanService.get(loan.getId());
         assertEquals(LoanStatus.PAID_OFF, reloaded.getStatus());
         assertEquals(0, reloaded.getOutstandingBalance().signum());
-        assertThrows(InvalidLoanStateException.class, () -> loanService.recordRepayment(loan.getId(), repayment("0.01")));
+        assertThrows(
+                InvalidLoanStateException.class,
+                () -> loanService.recordRepayment(loan.getId(), repayment("0.01")));
     }
 }

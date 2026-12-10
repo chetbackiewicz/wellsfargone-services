@@ -1,0 +1,7 @@
+# Default owner for everything. Replace with team handles (@org/team) when the repo moves to an org.
+*                 @chetbackiewicz
+
+# Golden contracts define API behavior; changes need an explicit owner review.
+/contracts/       @chetbackiewicz
+/scripts/         @chetbackiewicz
+/.github/         @chetbackiewicz

@@ -5,9 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   service:
     runs-on: ubuntu-latest
+    env:
+      # Repository secret. account-service and payments-service refuse to start without it, and its
+      # value must equal AUTH_PASSWORD in contracts/account-service/contract.env.
+      ACCOUNT_SERVICE_PASSWORD: ${{ secrets.ACCOUNT_SERVICE_PASSWORD }}
     strategy:
       fail-fast: false
       matrix:
@@ -15,21 +22,63 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Each service pins its own JDK (see AGENTS.md). setup-java exports JAVA_HOME_11_X64 / JAVA_HOME_17_X64,
-      # which scripts/with-jdk.sh picks up.
       - uses: actions/setup-java@v4
+        id: jdk11
         with:
           distribution: temurin
           java-version: '11'
           cache: maven
       - uses: actions/setup-java@v4
+        id: jdk17
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
+      # scripts/with-jdk.sh resolves a JDK from JAVA_HOME_<version> first.
+      - name: Expose JDKs to with-jdk.sh
+        run: |
+          echo "JAVA_HOME_11=${{ steps.jdk11.outputs.path }}" >> "$GITHUB_ENV"
+          echo "JAVA_HOME_17=${{ steps.jdk17.outputs.path }}" >> "$GITHUB_ENV"
+
       - name: Unit and integration tests
-        run: make test SERVICE=${{ matrix.service }}
+        # A failing test is rerun up to twice; one that then passes is reported as flaky.
+        run: make test SERVICE=${{ matrix.service }} MVN_FLAGS=-Dsurefire.rerunFailingTestsCount=2
+
+      - name: Test durations and flaky tests
+        if: always()
+        run: python3 scripts/test-report.py ${{ matrix.service }} >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ matrix.service }}
+          path: |
+            ${{ matrix.service }}/target/surefire-reports/
+            ${{ matrix.service }}/target/site/jacoco/
+          retention-days: 30
+          if-no-files-found: ignore
 
       - name: Contract check
         run: make contract SERVICE=${{ matrix.service }}
+
+  agents-md:
+    # Keeps AGENTS.md honest: every link and repo path in the docs must exist, and every command in
+    # AGENTS.md's sh blocks must still work. Commands run for loan-service, which needs no secrets.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        id: jdk17
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Expose JDK to with-jdk.sh
+        run: echo "JAVA_HOME_17=${{ steps.jdk17.outputs.path }}" >> "$GITHUB_ENV"
+
+      - name: Check AGENTS.md links, paths and commands
+        run: python3 scripts/check-agents-md.py --run --service loan-service

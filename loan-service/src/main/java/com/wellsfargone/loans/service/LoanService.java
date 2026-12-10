@@ -20,7 +20,8 @@ public class LoanService {
     private final RepaymentRepository repayments;
     private final CreditPolicy creditPolicy;
 
-    public LoanService(LoanRepository loans, RepaymentRepository repayments, CreditPolicy creditPolicy) {
+    public LoanService(
+            LoanRepository loans, RepaymentRepository repayments, CreditPolicy creditPolicy) {
         this.loans = loans;
         this.repayments = repayments;
         this.creditPolicy = creditPolicy;
@@ -54,7 +55,8 @@ public class LoanService {
         }
         if (request.getAmount().compareTo(loan.getOutstandingBalance()) > 0) {
             throw new RepaymentRejectedException(
-                    "Repayment exceeds outstanding balance of " + loan.getOutstandingBalance().toPlainString());
+                    "Repayment exceeds outstanding balance of "
+                            + loan.getOutstandingBalance().toPlainString());
         }
         BigDecimal remaining = loan.getOutstandingBalance().subtract(request.getAmount());
         loan.setOutstandingBalance(remaining);

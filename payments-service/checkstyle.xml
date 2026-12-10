@@ -1,0 +1,95 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+    "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+    "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!--
+  Layout is owned by Spotless (google-java-format, AOSP style). These checks cover naming,
+  imports, size and complexity limits, tech-debt markers and common coding mistakes.
+-->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="error"/>
+  <property name="fileExtensions" value="java"/>
+
+  <module name="FileLength">
+    <property name="max" value="500"/>
+  </module>
+  <module name="LineLength">
+    <property name="max" value="120"/>
+    <!-- google-java-format cannot wrap string literals, so a line holding only one is exempt -->
+    <property name="ignorePattern" value="^(package|import) |^\s*&quot;.*&quot;[),;]*$"/>
+  </module>
+  <module name="FileTabCharacter"/>
+
+  <module name="TreeWalker">
+    <!-- Naming -->
+    <module name="PackageName">
+      <property name="format" value="^[a-z]+(\.[a-z][a-z0-9]*)*$"/>
+    </module>
+    <module name="TypeName"/>
+    <module name="MethodName"/>
+    <module name="MemberName"/>
+    <module name="ParameterName"/>
+    <module name="LambdaParameterName"/>
+    <module name="LocalVariableName"/>
+    <module name="LocalFinalVariableName"/>
+    <module name="StaticVariableName"/>
+    <module name="ConstantName">
+      <!-- SLF4J loggers are conventionally named `log` -->
+      <property name="format" value="^(log|[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)$"/>
+    </module>
+    <module name="ClassTypeParameterName"/>
+    <module name="MethodTypeParameterName"/>
+    <module name="AbbreviationAsWordInName">
+      <property name="allowedAbbreviationLength" value="4"/>
+      <property name="ignoreFinal" value="false"/>
+    </module>
+
+    <!-- Imports -->
+    <module name="AvoidStarImport"/>
+    <module name="RedundantImport"/>
+    <module name="UnusedImports"/>
+    <module name="IllegalImport"/>
+
+    <!-- Size and complexity -->
+    <module name="MethodLength">
+      <property name="max" value="60"/>
+    </module>
+    <module name="ParameterNumber">
+      <property name="max" value="7"/>
+    </module>
+    <module name="CyclomaticComplexity">
+      <property name="max" value="10"/>
+    </module>
+    <module name="NPathComplexity">
+      <property name="max" value="200"/>
+    </module>
+    <module name="BooleanExpressionComplexity"/>
+    <module name="NestedIfDepth">
+      <property name="max" value="3"/>
+    </module>
+
+    <!-- Tech debt: TODO/FIXME must reference an issue, e.g. TODO(#12) or TODO(WF-123) -->
+    <module name="TodoComment">
+      <property name="format" value="(TODO|FIXME)(?!\((#\d+|[A-Z][A-Z0-9]+-\d+)\))"/>
+    </module>
+
+    <!-- Coding -->
+    <module name="UnusedLocalVariable"/>
+    <module name="EmptyStatement"/>
+    <module name="EqualsHashCode"/>
+    <module name="StringLiteralEquality"/>
+    <module name="SimplifyBooleanExpression"/>
+    <module name="SimplifyBooleanReturn"/>
+    <module name="OneStatementPerLine"/>
+    <module name="MultipleVariableDeclarations"/>
+    <module name="FallThrough"/>
+    <module name="MissingSwitchDefault"/>
+    <module name="NeedBraces"/>
+    <module name="EmptyCatchBlock"/>
+    <module name="UpperEll"/>
+    <module name="ArrayTypeStyle"/>
+    <module name="ModifierOrder"/>
+    <module name="RedundantModifier"/>
+  </module>
+</module>

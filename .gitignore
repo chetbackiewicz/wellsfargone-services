@@ -1,4 +1,15 @@
+# Build output
 target/
+build/
+.gradle/
+*.class
+
+# Local secrets: only the template is committed
+.env
+.env.*
+!.env.example
+
+# IDEs and OS
 .idea/
 *.iml
 .vscode/

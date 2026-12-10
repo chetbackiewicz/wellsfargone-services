@@ -15,9 +15,12 @@ public class AccountServiceProperties {
     private final Duration connectTimeout;
     private final Duration readTimeout;
 
-    public AccountServiceProperties(String baseUrl, String username, String password,
-                                    @DefaultValue("2s") Duration connectTimeout,
-                                    @DefaultValue("5s") Duration readTimeout) {
+    public AccountServiceProperties(
+            String baseUrl,
+            String username,
+            String password,
+            @DefaultValue("2s") Duration connectTimeout,
+            @DefaultValue("5s") Duration readTimeout) {
         this.baseUrl = baseUrl;
         this.username = username;
         this.password = password;
@@ -25,9 +28,23 @@ public class AccountServiceProperties {
         this.readTimeout = readTimeout;
     }
 
-    public String getBaseUrl() { return baseUrl; }
-    public String getUsername() { return username; }
-    public String getPassword() { return password; }
-    public Duration getConnectTimeout() { return connectTimeout; }
-    public Duration getReadTimeout() { return readTimeout; }
+    public String getBaseUrl() {
+        return baseUrl;
+    }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public Duration getConnectTimeout() {
+        return connectTimeout;
+    }
+
+    public Duration getReadTimeout() {
+        return readTimeout;
+    }
 }

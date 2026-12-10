@@ -1,0 +1,37 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directories:
+      - /account-service
+      - /payments-service
+      - /loan-service
+    schedule:
+      interval: weekly
+      day: monday
+    # Wait before proposing a new release, so broken or malicious versions are usually pulled first.
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    open-pull-requests-limit: 10
+    labels: [dependencies]
+    groups:
+      spring-boot:
+        patterns: ["org.springframework.boot:*"]
+      build-plugins:
+        patterns: ["*maven*plugin*", "org.jacoco:*", "com.diffplug.spotless:*", "com.puppycrawl.tools:*"]
+    ignore:
+      # Spring Boot major upgrades are the planned migration, done by hand with the contracts as the gate.
+      - dependency-name: "org.springframework.boot:spring-boot-starter-parent"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    labels: [dependencies]
+    groups:
+      actions:
+        patterns: ["*"]

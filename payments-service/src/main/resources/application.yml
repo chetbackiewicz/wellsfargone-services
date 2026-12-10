@@ -18,8 +18,20 @@ wellsfargone:
   accounts:
     base-url: http://localhost:8081
     username: wf-service
-    password: ${ACCOUNT_SERVICE_PASSWORD:wf-s3cret}
+    # No default: the service fails to start unless ACCOUNT_SERVICE_PASSWORD is set (see .env.example).
+    password: ${ACCOUNT_SERVICE_PASSWORD}
     connect-timeout: 2s
     read-timeout: 5s
   payments:
     max-amount: "50000.00"
+
+# Health is the only actuator endpoint served over HTTP. Micrometer still records metrics in-process.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

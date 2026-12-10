@@ -1,0 +1,38 @@
+name: Bug report
+description: A service behaves differently from its contract or documentation
+labels: [bug]
+body:
+  - type: dropdown
+    id: service
+    attributes:
+      label: Service
+      options: [account-service, payments-service, loan-service, build/CI/scripts]
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: Request
+      description: Method, path and body (redact credentials), or the command you ran.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: Expected status and body. Link the golden file under contracts/ if one covers it.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Actual status, body, or log output.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      placeholder: git rev-parse --short HEAD

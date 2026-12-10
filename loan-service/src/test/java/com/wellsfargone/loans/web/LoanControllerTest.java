@@ -29,11 +29,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(LoanController.class)
 class LoanControllerTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    @Autowired private MockMvc mockMvc;
 
-    @MockBean
-    private LoanService loanService;
+    @MockBean private LoanService loanService;
 
     private Loan loan() {
         Loan loan = new Loan();
@@ -63,16 +61,22 @@ class LoanControllerTest {
     void applyReturns201WithLocation() throws Exception {
         when(loanService.apply(any())).thenReturn(loan());
 
-        mockMvc.perform(post("/api/loans").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accountId\":1,\"principal\":\"15000.00\",\"annualRatePercent\":6.5,\"termMonths\":48}"))
+        mockMvc.perform(
+                        post("/api/loans")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"accountId\":1,\"principal\":\"15000.00\",\"annualRatePercent\":6.5,\"termMonths\":48}"))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/loans/6"));
     }
 
     @Test
     void applyRejectsInvalidBody() throws Exception {
-        mockMvc.perform(post("/api/loans").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"accountId\":1,\"principal\":\"100.00\",\"annualRatePercent\":6.5,\"termMonths\":3}"))
+        mockMvc.perform(
+                        post("/api/loans")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"accountId\":1,\"principal\":\"100.00\",\"annualRatePercent\":6.5,\"termMonths\":3}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.principal").exists())
                 .andExpect(jsonPath("$.fieldErrors.termMonths").exists());
@@ -105,8 +109,10 @@ class LoanControllerTest {
         repayment.setBalanceAfter(new BigDecimal("14499.5"));
         when(loanService.recordRepayment(any(), any())).thenReturn(repayment);
 
-        mockMvc.perform(post("/api/loans/6/repayments").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"amount\":\"500.00\",\"paidOn\":\"2024-06-15\"}"))
+        mockMvc.perform(
+                        post("/api/loans/6/repayments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"amount\":\"500.00\",\"paidOn\":\"2024-06-15\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.amount").value("500.00"))
                 .andExpect(jsonPath("$.paidOn").value("2024-06-15"))
@@ -115,10 +121,13 @@ class LoanControllerTest {
 
     @Test
     void repaymentOnUnapprovedLoanIsConflict() throws Exception {
-        when(loanService.recordRepayment(any(), any())).thenThrow(new InvalidLoanStateException(4L, LoanStatus.PENDING_REVIEW));
+        when(loanService.recordRepayment(any(), any()))
+                .thenThrow(new InvalidLoanStateException(4L, LoanStatus.PENDING_REVIEW));
 
-        mockMvc.perform(post("/api/loans/4/repayments").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"amount\":\"500.00\",\"paidOn\":\"2024-06-15\"}"))
+        mockMvc.perform(
+                        post("/api/loans/4/repayments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"amount\":\"500.00\",\"paidOn\":\"2024-06-15\"}"))
                 .andExpect(status().isConflict());
     }
 }

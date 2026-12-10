@@ -37,7 +37,10 @@ public class AccountService {
         account.setHolderName(request.getHolderName().trim());
         account.setType(request.getType());
         account.setStatus(AccountStatus.ACTIVE);
-        account.setBalance(request.getInitialDeposit() != null ? request.getInitialDeposit() : BigDecimal.ZERO);
+        account.setBalance(
+                request.getInitialDeposit() != null
+                        ? request.getInitialDeposit()
+                        : BigDecimal.ZERO);
         Account saved = accounts.save(account);
         saved.setAccountNumber(String.format("WF%010d", saved.getId()));
         return saved;

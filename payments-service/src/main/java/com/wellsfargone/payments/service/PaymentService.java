@@ -18,7 +18,10 @@ public class PaymentService {
     private final AccountClient accountClient;
     private final PaymentLimitProperties limits;
 
-    public PaymentService(PaymentRepository payments, AccountClient accountClient, PaymentLimitProperties limits) {
+    public PaymentService(
+            PaymentRepository payments,
+            AccountClient accountClient,
+            PaymentLimitProperties limits) {
         this.payments = payments;
         this.accountClient = accountClient;
         this.limits = limits;
@@ -26,12 +29,17 @@ public class PaymentService {
 
     public Payment create(CreatePaymentRequest request) {
         if (request.getAmount().compareTo(limits.getMaxAmount()) > 0) {
-            throw new PaymentRejectedException("Amount exceeds the single payment limit of " + limits.getMaxAmount());
+            throw new PaymentRejectedException(
+                    "Amount exceeds the single payment limit of " + limits.getMaxAmount());
         }
         AccountView account = accountClient.getAccount(request.getAccountId());
         if (!"ACTIVE".equals(account.getStatus())) {
             throw new PaymentRejectedException(
-                    "Account " + account.getId() + " is " + account.getStatus() + "; payments require an ACTIVE account");
+                    "Account "
+                            + account.getId()
+                            + " is "
+                            + account.getStatus()
+                            + "; payments require an ACTIVE account");
         }
         Payment payment = new Payment();
         payment.setAccountId(request.getAccountId());
@@ -49,7 +57,9 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public List<Payment> list(Long accountId) {
-        return accountId == null ? payments.findAllByOrderById() : payments.findByAccountIdOrderById(accountId);
+        return accountId == null
+                ? payments.findAllByOrderById()
+                : payments.findByAccountIdOrderById(accountId);
     }
 
     @Transactional
@@ -66,7 +76,8 @@ public class PaymentService {
     public Payment hold(Long id, String reason) {
         Payment payment = get(id);
         if (payment.getStatus() != PaymentStatus.PENDING) {
-            throw new InvalidPaymentStateException(id, payment.getStatus(), "held for fraud review");
+            throw new InvalidPaymentStateException(
+                    id, payment.getStatus(), "held for fraud review");
         }
         payment.setStatus(PaymentStatus.HELD);
         payment.setHoldReason(reason);

@@ -1,0 +1,36 @@
+name: Change request
+description: Propose an API, behavior or tooling change
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: service
+    attributes:
+      label: Service
+      options: [account-service, payments-service, loan-service, build/CI/scripts]
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or wrong today, and who needs it.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+    validations:
+      required: true
+  - type: dropdown
+    id: api-change
+    attributes:
+      label: Does this change API behavior covered by contracts/?
+      options: ["No", "Yes: golden files need a reviewed update"]
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How a reviewer can verify it (tests, contracts, curl commands).

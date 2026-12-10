@@ -13,11 +13,21 @@ public class RepaymentRequest {
     @Digits(integer = 12, fraction = 2)
     private BigDecimal amount;
 
-    @NotNull
-    private LocalDate paidOn;
+    @NotNull private LocalDate paidOn;
 
-    public BigDecimal getAmount() { return amount; }
-    public void setAmount(BigDecimal amount) { this.amount = amount; }
-    public LocalDate getPaidOn() { return paidOn; }
-    public void setPaidOn(LocalDate paidOn) { this.paidOn = paidOn; }
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount;
+    }
+
+    public LocalDate getPaidOn() {
+        return paidOn;
+    }
+
+    public void setPaidOn(LocalDate paidOn) {
+        this.paidOn = paidOn;
+    }
 }

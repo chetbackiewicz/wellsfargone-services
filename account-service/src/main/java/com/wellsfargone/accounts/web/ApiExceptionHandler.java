@@ -30,27 +30,35 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> invalidBody(MethodArgumentNotValidException ex) {
         Map<String, String> fields = new TreeMap<>();
-        ex.getBindingResult().getFieldErrors().forEach(e -> fields.put(e.getField(), e.getDefaultMessage()));
+        ex.getBindingResult()
+                .getFieldErrors()
+                .forEach(e -> fields.put(e.getField(), e.getDefaultMessage()));
         return respond(HttpStatus.BAD_REQUEST, "Validation failed", fields);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ApiError> invalidParameter(ConstraintViolationException ex) {
         Map<String, String> fields = new TreeMap<>();
-        ex.getConstraintViolations().forEach(v -> {
-            String path = v.getPropertyPath().toString();
-            fields.put(path.substring(path.lastIndexOf('.') + 1), v.getMessage());
-        });
+        ex.getConstraintViolations()
+                .forEach(
+                        v -> {
+                            String path = v.getPropertyPath().toString();
+                            fields.put(path.substring(path.lastIndexOf('.') + 1), v.getMessage());
+                        });
         return respond(HttpStatus.BAD_REQUEST, "Validation failed", fields);
     }
 
-    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
-            MissingServletRequestParameterException.class})
+    @ExceptionHandler({
+        HttpMessageNotReadableException.class,
+        MethodArgumentTypeMismatchException.class,
+        MissingServletRequestParameterException.class
+    })
     public ResponseEntity<ApiError> malformed(Exception ex) {
         return respond(HttpStatus.BAD_REQUEST, "Malformed request", null);
     }
 
-    private ResponseEntity<ApiError> respond(HttpStatus status, String message, Map<String, String> fields) {
+    private ResponseEntity<ApiError> respond(
+            HttpStatus status, String message, Map<String, String> fields) {
         return ResponseEntity.status(status).body(new ApiError(status, message, fields));
     }
 }

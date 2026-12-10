@@ -1,0 +1,12 @@
+# Accepted gitleaks findings. Each entry is a fingerprint (<commit>:<file>:<rule>:<line> for history,
+# <file>:<rule>:<line> for the working tree). Add an entry only with a reason; never for a live secret.
+
+# Old default ACCOUNT_SERVICE_PASSWORD fallback (local dev value) in the baseline commit. Removed from
+# application.yml in "readiness: security and repo hygiene"; kept in history instead of rewriting it.
+8badbb0ed2ead865dfc19d58a55f88872f6833950b524a092ff4aaa48251025b:account-service/src/main/resources/application.yml:spring-placeholder-default-secret:24
+8badbb0ed2ead865dfc19d58a55f88872f6833950b524a092ff4aaa48251025b:payments-service/src/main/resources/application.yml:spring-placeholder-default-secret:21
+
+# Contract fixture: the same local dev password, used by scripts/contract-check.sh. contracts/ is
+# golden and must not be edited, so the finding is accepted in history and in the working tree.
+8badbb0ed2ead865dfc19d58a55f88872f6833950b524a092ff4aaa48251025b:contracts/account-service/contract.env:env-file-secret:2
+contracts/account-service/contract.env:env-file-secret:2
