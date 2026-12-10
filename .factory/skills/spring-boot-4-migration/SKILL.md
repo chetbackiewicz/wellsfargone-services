@@ -74,12 +74,6 @@ Fix contract diffs in the code, never in the golden file. Common causes are in "
 - CI provisions JDKs by hand in `.github/workflows/ci.yml` and exports `JAVA_HOME_<version>`. A service on
   21 needs `JAVA_HOME_21` there, and AGENTS.md's service table must show the new Boot and JDK. Only one
   MR in the batch should add the CI change; if it is missing at your base, add it, otherwise leave it.
-- Generated timestamps: on Linux, `Instant.now()` and `LocalDateTime.now()` have nanosecond precision
-  since JDK 15, while JDK 11 and the golden files have at most microseconds. For a service moving from
-  JDK 11, truncate generated timestamps with `.truncatedTo(ChronoUnit.MICROS)` to keep the string format.
-  `scripts/contract-check.sh` masks `timestamp`, `createdAt` and `updatedAt`, so only a format check sees
-  it. A service already on JDK 17 (loan-service) already wrote nanoseconds: no change. (Found in the
-  account-service migration.)
 - Boot 4 also needs Servlet 6.1 / Jakarta EE 11, Spring Framework 7, Hibernate ORM 7 and Hibernate
   Validator 9. Do not pin versions that fight the BOM. If you must override a managed version, say why in
   the notes.
@@ -93,26 +87,14 @@ class moved or a feature lost its transitive dependency. Update the pom:
 | --- | --- |
 | `spring-boot-starter-web` | `spring-boot-starter-webmvc` |
 | `spring-boot-starter-test` | the test starter of each technology under test, for example `spring-boot-starter-webmvc-test`, `spring-boot-starter-data-jpa-test`, `spring-boot-starter-security-test` (each brings `spring-boot-starter-test`) |
-| `spring-boot-starter-validation`, `-data-jpa`, `-security`, `-actuator` | same names. Each has a `-test` companion: add it only when a test uses that technology's test support (a slice such as `@DataJpaTest`, or `@WithMockUser`) |
+| `spring-boot-starter-validation`, `-data-jpa`, `-security`, `-actuator` | same names, each with its `-test` companion |
 | `RestTemplate` / `RestTemplateBuilder` | `spring-boot-starter-restclient` (`spring-boot-starter-restclient-test` for its test support) |
 | Jackson | `spring-boot-starter-jackson` (normally transitive through the web starter) |
 
 - `@WithMockUser` and `@WithUserDetails` need `spring-boot-starter-security-test`.
-- Test slice annotations move to `org.springframework.boot.<technology>.test.autoconfigure`. Verified on
-  4.2.0:
-
-  | Annotation | Boot 4.2 package | Test starter |
-  | --- | --- | --- |
-  | `@WebMvcTest`, `@AutoConfigureMockMvc` | `org.springframework.boot.webmvc.test.autoconfigure` | `spring-boot-starter-webmvc-test` |
-  | `@DataJpaTest` | `org.springframework.boot.data.jpa.test.autoconfigure` | `spring-boot-starter-data-jpa-test` (required; confirmed in account-service) |
-  | `@AutoConfigureRestTestClient`, `@AutoConfigureTestRestTemplate` | `org.springframework.boot.resttestclient.autoconfigure` | module `spring-boot-resttestclient`, brought by `spring-boot-starter-webmvc-test` |
-
-  `@SpringBootTest` stays in `org.springframework.boot.test.context`. For anything else, let the compiler
-  find it and look the class up in the jar under `~/.m2`. Do not guess. (The webmvc package was
-  confirmed by both the payments-service and loan-service migrations.)
-- A service whose tests are `@SpringBootTest` plus `@WebMvcTest` only (loan-service) needs just
-  `spring-boot-starter-webmvc-test`: it brings `spring-boot-starter-test` (JUnit, Mockito, AssertJ) and
-  MockMvc.
+- Test slice annotations and their packages move to `org.springframework.boot.<technology>.test...`
+  (for example `@WebMvcTest` and `@DataJpaTest`). Let the compiler find them, then import from the new
+  package. Do not guess.
 - `@SpringBootTest` no longer provides MockMvc: add `@AutoConfigureMockMvc` to those test classes.
 - You may add `spring-boot-starter-classic` and `spring-boot-starter-test-classic` for a first compiling
   state, but they must be gone before the hop's final commit.
@@ -186,22 +168,11 @@ Rules:
   `-parameters` (the Boot parent does) if a `@PreAuthorize` uses parameter names.
 - `authorizeHttpRequests` applies to every dispatch type, including ERROR. If an unauthenticated or error
   response changes shape, fix it in the exception handling. Do not open `/error` to everyone.
-- Consequence of the ERROR dispatch rule: an anonymous request to a permitted path that ends in an error
-  (for example `/webjars/x` or `/actuator/health/foo`) now gets 401 with an empty body instead of the
-  original status with Boot's error body. Keep the rules one to one: do not permit the ERROR dispatch type
-  or `/error`. This is a narrowing: record it in the notes and the merge request. (account-service
-  migration.)
-- Security 6 changes the default `X-XSS-Protection` header from `1; mode=block` to `0`. Keep the headers
-  identical with `headers(h -> h.xssProtection(x -> x.headerValue(XXssProtectionHeaderWriter.HeaderValue.ENABLED_MODE_BLOCK)))`
-  and note it. (account-service migration.)
 - Security 7: `AntPathRequestMatcher` and `MvcRequestMatcher` are gone and `PathPatternRequestMatcher`
   is the default, so use plain string `requestMatchers(...)` and do not construct matcher classes.
   `HttpSecurity#apply` becomes `with`. The Access API (`AccessDecisionManager`) moved to a legacy module.
   Redirects use relative URIs. Review the Spring Security 6.0 and 7.0 migration guides if you use anything
   beyond Basic auth.
-- Security 7 adds `charset="UTF-8"` to the Basic auth challenge (`WWW-Authenticate: Basic realm="Realm", charset="UTF-8"`).
-  Keeping the old header would need a custom entry point, so leave it, do not widen anything to avoid it,
-  and record it as a behavior change in the notes and the merge request. (account-service migration.)
 - Tests: `@WebMvcTest` slices may not pick up a `SecurityFilterChain` declared in a plain `@Configuration`.
   If a controller test starts to get 401/403 it did not get before, add `@Import(SecurityConfig.class)` so the
   test runs against the production rules. Never fix it with `addFilters = false` or a relaxed test config.
@@ -244,9 +215,6 @@ springfox has no Boot 3+ support. Remove it and its workarounds:
   changed, say so in the notes.
 - API docs are not part of the contracts, but the docs and Swagger UI must still load for a person with
   the same access as before.
-- springdoc 2.8.x logs two startup WARNs unless `springdoc.api-docs.enabled: true` and
-  `springdoc.swagger-ui.enabled: true` are set explicitly. Set both (no behavior change) so the startup
-  log grep in the Definition of done stays clean. (account-service migration.)
 
 ### @ConstructorBinding (payments-service)
 
@@ -271,9 +239,7 @@ Boot 4 uses Jackson 3: group id and package `com.fasterxml.jackson` become `tool
 - **Silent trap:** annotations that live in `jackson-databind` (`@JsonSerialize`, `@JsonDeserialize`,
   `@JsonNaming`, `@JsonPOJOBuilder`) move to `tools.jackson.databind.annotation`. With the old import and
   Jackson 2 still on the classpath the code still compiles, but Jackson 3 ignores it with no warning. In
-  loan-service that makes money serialize as a number instead of a two-decimal string. When nothing else
-  brings Jackson 2 (loan-service on 4.2.0), the old import simply fails to compile, which is the good
-  case; it only goes silent when a library still pulls `com.fasterxml.jackson.core:jackson-databind` in. Search for
+  loan-service that makes money serialize as a number instead of a two-decimal string. Search for
   `com.fasterxml.jackson.databind` and check `mvnw dependency:tree` for `com.fasterxml.jackson.core:jackson-databind`.
   Both must be gone from the sources and the runtime classpath.
 - Renames: `JsonSerializer` to `ValueSerializer`, `JsonDeserializer` to `ValueDeserializer`,
@@ -306,29 +272,17 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> {
 
 | Jackson 3 default | Risk | What to do |
 | --- | --- | --- |
-| `WRITE_DATES_AS_TIMESTAMPS` is off (moved to `DateTimeFeature`) | The old `spring.jackson.serialization.write-dates-as-timestamps` key **fails startup** on Boot 4 ("No enum constant tools.jackson.databind.SerializationFeature.write-dates-as-timestamps"); the properties migrator does not report it | Replace it with `spring.jackson.datatype.datetime.write-dates-as-timestamps: false` (verified on 4.2.0). Dates must stay ISO-8601 strings: `LocalDate` as `2024-05-01`, `Instant` as `...Z`, `LocalDateTime` without an offset |
-| `java.util.Date` is written as `...T10:15:30.123Z`, not Jackson 2's `...T10:15:30.123+00:00`; time zone is UTC, not the JVM's | Spring Boot's own error body (`{timestamp, status, error, path}` for a 404, 405 or 401 the application does not handle) has a `Date` timestamp, so every service is affected. The contract check does not catch it: it masks `timestamp` when it is any ISO-8601 string | Set `spring.jackson.date-format: "yyyy-MM-dd'T'HH:mm:ss.SSS'+00:00'"` and `spring.jackson.time-zone: UTC`. Boot parses the pattern with `SimpleDateFormat`, so the `xxx` offset pattern fails startup. `java.time` values (`Instant`, `LocalDate`) are not affected (verified on loan-service). Pin it with a real-port test (MockMvc does not run the error dispatch). (account-service, confirmed in loan-service.) |
-| `SORT_PROPERTIES_ALPHABETICALLY` is on | Field order changes in every body (loan-service: 0/13 endpoints kept the golden order), **including Actuator's**, which the property below does not reach | Set `spring.jackson.mapper.sort-properties-alphabetically: false` to get declaration order back, and add `@JsonPropertyOrder` where the golden order is not the declaration order (see "Byte compatibility"). For Actuator bodies see "Actuator field order" below |
+| `WRITE_DATES_AS_TIMESTAMPS` is off (moved to `DateTimeFeature`) | The old `spring.jackson.serialization.write-dates-as-timestamps` property may have moved | Find the new name with the properties migrator and the 4.2 config metadata. Dates must stay ISO-8601 strings: `LocalDate` as `2024-05-01`, `Instant` as `...Z`, `LocalDateTime` without an offset |
+| Time zone is UTC, not the JVM's | Only matters for `java.util.Date` | Set the zone explicitly if a `Date` is serialized |
+| `SORT_PROPERTIES_ALPHABETICALLY` is on | Field order changes | Keep the golden field order with `@JsonPropertyOrder`, or disable the feature, see below |
 | `WRITE_ENUMS_USING_TO_STRING` and `READ_ENUMS_USING_TO_STRING` are on | An enum that overrides `toString()` changes its wire value | Check every enum in a request or response; pin the old behavior if needed |
 | `FAIL_ON_NULL_FOR_PRIMITIVES` is on | `null` for a primitive field now fails with 400 | Check the invalid-request contracts |
-| `FAIL_ON_TRAILING_TOKENS` is on | A body with trailing content (`{...} xyz`) now gets 400; Boot 3.5 accepted it (loan-service: 201 before, 400 after). No contract covers it | Pin `spring.jackson.deserialization.fail-on-trailing-tokens: false` to keep the old behavior, and list it under "Known follow-ups" |
+| `FAIL_ON_TRAILING_TOKENS` is on | A body with trailing garbage now fails | Check the malformed-request contracts |
 
   `spring.jackson.use-jackson2-defaults=true` is a diagnostic: use it to find which default causes a diff,
   then replace it with explicit settings. Do not ship it, and do not add the deprecated
   `spring-boot-jackson2` module, without approval (see "When to stop").
-- **Actuator field order.** Actuator serializes endpoint bodies (`/actuator/health`, probes, `/actuator/metrics`)
-  with its own isolated `JsonMapper` (`management.endpoints.jackson.isolated-json-mapper`, default `true`).
-  `spring.jackson.*` does not reach it, and it keeps Jackson 3's alphabetical sort, so `/actuator/health`
-  changes from `{"status":"UP","groups":[...]}` to `{"groups":[...],"status":"UP"}`. Contracts do not cover
-  Actuator, so only the Actuator comparison in "Definition of done" catches it. Keep the old order with
-  `management.endpoints.jackson.isolated-json-mapper: false`: Actuator then uses the application mapper,
-  which has `sort-properties-alphabetically: false`. On loan-service this made all 21 probed Actuator responses
-  (7 paths × 3 `Accept` headers) byte-identical to `main`; on account-service health, liveness and readiness
-  became identical with and without credentials, and `/actuator/metrics/{name}` returned to declaration order.
-  Because Actuator now follows every application Jackson setting, diff the Actuator bodies against the base
-  (Definition of done) rather than assuming. Pin it with a test that asserts the exact health and probe bodies
-  with `content().string(...)`, and confirm the test fails with the setting `true`. (Found in account-service
-  and loan-service.)- Error messages that embed Jackson text, such as "Malformed request", must still match the golden body.
+- Error messages that embed Jackson text, such as "Malformed request", must still match the golden body.
   If the handler used `com.fasterxml.jackson` exception types or `HttpMessageNotReadableException`
   messages, make it produce the golden message from the exception type, not from Jackson's wording.
 - **Byte compatibility.** `scripts/contract-check.sh` ignores field order, but the responses must keep
@@ -336,18 +290,6 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> {
   service (`make run SERVICE=<service>`), replay one request per endpoint, and compare key order with
   `jq -c '[.body | paths]'` on the golden file and `jq -c '[paths]'` on the live response body (jq lists
   keys in document order). Fix any order difference in the code, and list it in the notes if it could not be avoided.
-- Run the key-order check after **every** hop, including the 3.5 hop. Boot 3 compiles with `-parameters`, so
-  Jackson 2 (with `ParameterNamesModule`) treats a single constructor as a creator and writes its
-  parameters first. Golden files recorded on 2.7 have error bodies in `{status, error, message,
-  timestamp}` order; loan-service's (recorded on 3.5) have `{status, message, fieldErrors, error,
-  timestamp}`, the constructor parameters first. Pin whatever the golden file says with
-  `@JsonPropertyOrder` on that class rather than relying on creator detection. (account-service and
-  loan-service migrations.)
-- Also replay a few requests outside the contracts on the base commit and on your branch and diff them
-  (unknown property, trailing content after the body, wrong types, malformed dates, unmapped paths,
-  unsupported methods). The contracts do not cover these, and Jackson 3 defaults change some of them.
-  When you mask ids and timestamps for the diff, mask only the digits (for example replace each digit with
-  `N`) so a format change such as `+00:00` to `Z` still shows.
 
 ### Tests
 
@@ -355,11 +297,7 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> {
   `@MockitoBean` and `@MockitoSpyBean` (`org.springframework.test.context.bean.override.mockito`) and keep
   every stub and verification unchanged. They work on test class fields only, not in `@Configuration`
   classes: declare shared mocks on the test class or in a custom annotation instead.
-- Do this in the 3.5 hop (both annotations exist there), so the 4.2 hop has one less thing to debug. For a
-  service that starts on 3.5 (loan-service), apply it on 3.5 after the JDK commit, run `make test` green,
-  then continue with the 4.2 hop and commit it as part of that hop.
-- MockMvc on Spring Framework 7.1: `status().isUnprocessableEntity()` is deprecated; use
-  `status().isUnprocessableContent()` (same 422 assertion, framework API change only).
+- Do this in the 3.5 hop (both annotations exist there), so the 4.2 hop has one less thing to debug.
 - `@Mock` and `@Captor` fields need Mockito's own `MockitoExtension`; the Boot listener is gone.
 - `TestRestTemplate` is deprecated in Boot 4.2. If a test uses it and still compiles, leave it; if it
   breaks, prefer `RestTestClient` with `@AutoConfigureRestTestClient`, with the same assertions.
@@ -393,15 +331,8 @@ These Spring Framework 6/7 changes commonly change error bodies. Read the diff b
 - A request for an unmapped path raises `NoResourceFoundException` (404). A catch-all
   `@ExceptionHandler(Exception.class)` that turns it into 500 must be fixed to keep the 404 shape.
 - Error bodies keep the shape `{status, error, message, timestamp, fieldErrors?}` (AGENTS.md).
-- **422 reason phrase.** Spring Framework 7.1 (Boot 4.2.0) deprecates `HttpStatus.UNPROCESSABLE_ENTITY`.
-  Its replacement `HttpStatus.UNPROCESSABLE_CONTENT` has the reason phrase "Unprocessable Content", but the
-  golden 422 bodies say `"error": "Unprocessable Entity"` (loan-service 10, payments-service 06 and 09). An
-  `ApiError` that builds `error` from `status.getReasonPhrase()` changes the body. Respond with
-  `UNPROCESSABLE_CONTENT` and pass the golden phrase "Unprocessable Entity" into `ApiError` explicitly.
-  Keeping the deprecated constant is not allowed (it is a Spring deprecation other than the RestTemplate
-  exception). (Found in the payments-service migration, confirmed in loan-service.)
 - Liveness and readiness probes are on by default in Boot 4, and the services already enable them.
-  Their bodies must not change (see "Actuator field order"). Actuator stays out of `contracts/`. account-service keeps `/actuator/health` public and `/actuator/metrics`
+  Actuator stays out of `contracts/`. account-service keeps `/actuator/health` public and `/actuator/metrics`
   behind Basic auth.
 - Do not set any other Spring Boot 4 default (forwarded headers, Tomcat redirects) unless a test or
   contract needs it, and note it if you do.
@@ -417,12 +348,7 @@ These Spring Framework 6/7 changes commonly change error bodies. Read the diff b
 | 401/403 where 200 expected, or the 401 case now has a body | Security chain, `@Import(SecurityConfig.class)` in a test slice, dispatch types |
 | `"Malformed request"` or a validation message changed | Exception handler relying on Jackson or Hibernate Validator wording; `HandlerMethodValidationException` |
 | An extra or missing field | Entity or DTO serialization defaults, `@JsonInclude`, property inclusion |
-| Field order changed (only visible with the `jq` order check) after the 4.2 hop | `SORT_PROPERTIES_ALPHABETICALLY` (Jackson 3 default) |
-| Field order changed after the 3.5 hop | A single constructor detected as a creator under `-parameters` (Jackson 2 writes its parameters first): pin `@JsonPropertyOrder` |
-| `/actuator/health` is `{"groups":[...],"status":"UP"}` instead of `{"status":"UP","groups":[...]}` (Actuator comparison, not the contract check) | Actuator's isolated `JsonMapper` sorts alphabetically, see "Actuator field order" |
-| Boot's error body `timestamp` ends in `Z` instead of `+00:00` (raw diff only; the contract check masks it) | Jackson 3 `java.util.Date` format, see the `java.util.Date` row in the Jackson 3 table |
-| `"error": "Unprocessable Content"` instead of `"Unprocessable Entity"` | `HttpStatus.UNPROCESSABLE_CONTENT` reason phrase (Spring Framework 7.1) |
-| Service fails to start: `No enum constant tools.jackson.databind.SerializationFeature.write-dates-as-timestamps` | Old Jackson 2 property key, see the Jackson 3 table |
+| Field order changed (only visible with the `jq` order check) | `SORT_PROPERTIES_ALPHABETICALLY` |
 
 ## Migration notes (required)
 
@@ -468,22 +394,6 @@ grep -inE "deprecat|WARN" /tmp/<service>-startup.log
    `/actuator/health` must report UP, and the grep must find no Spring deprecation or property-migration
    warning (grep exit code 1, no lines) (`spring-boot-properties-migrator` is removed). For payments-service start account-service first.
    Compile-time warnings follow the RestTemplate exception above and nothing else.
-
-   Then compare the Actuator bodies byte for byte against the base commit. Build the base jar in a separate
-   worktree (`git worktree add ../base main`, `make build SERVICE=<service>` there, on the base JDK), start it
-   on another port, and diff the raw responses (body, status, content type) of `/actuator/health`,
-   `/actuator/health/liveness` and `/actuator/health/readiness` (and `/actuator/metrics` where it is served;
-   send the Basic auth for account-service):
-
-```sh
-for p in /actuator/health /actuator/health/liveness /actuator/health/readiness; do
-  printf '%s -> ' "$p"; curl -s -w ' [%{http_code} %{content_type}]' "localhost:<port>$p"; echo
-done > /tmp/<service>-actuator-<base|branch>.txt
-diff /tmp/<service>-actuator-base.txt /tmp/<service>-actuator-branch.txt
-```
-
-   The diff must be empty. Field order counts: `{"status":"UP","groups":[...]}` and
-   `{"groups":[...],"status":"UP"}` are different bodies.
 5. **The service-level `MIGRATION_NOTES.md` exists** and covers every behavior-relevant change.
 6. `spring-boot-starter-classic`, the properties migrator, `use-jackson2-defaults`, and
    `spring-boot-jackson2` are not in the final pom and config.
@@ -492,7 +402,7 @@ diff /tmp/<service>-actuator-base.txt /tmp/<service>-actuator-branch.txt
 
 ## Merge request
 
-Title: `Spring Boot 4.2: <service>`. The description includes:
+Title: `migrate <service> to Spring Boot 4.2 on Java 21`. The description includes:
 
 - the path taken (hops) and the commands you ran with their results,
 - the notes file (link), and the list of behavior changes,

@@ -11,21 +11,21 @@ Spring Boot app with an in-memory H2 database seeded from `src/main/resources/da
 | --- | --- | --- | --- |
 | `account-service` | 2.7.18 | **11** | Open, list, look up, search (by holder) and change status (ACTIVE, FROZEN, CLOSED) of deposit accounts. HTTP Basic via `WebSecurityConfigurerAdapter`, Swagger docs from springfox 3.0.0, `javax.*`. About 20 seeded accounts. |
 | `payments-service` | 2.7.18 | **11** | Create, get, list, release and hold payments. Checks the account is ACTIVE by calling account-service with `RestTemplate`. Config is `@ConstructorBinding` `@ConfigurationProperties`. `javax.*`. About 30 seeded payments. `GET /api/payments/` (trailing slash) is a supported call, because the UI client uses it. |
-| `loan-service` | 4.2.0 | **21** | Create loan applications, get and list loans, record repayments. `jakarta.*`, a custom Jackson 3 `MoneySerializer` (money as a two-decimal string), ISO-8601 dates. Tests use `@MockitoBean`. |
+| `loan-service` | 3.5.16 | **17** | Create loan applications, get and list loans, record repayments. `jakarta.*`, a custom Jackson 2 `MoneySerializer` (money as a two-decimal string), ISO-8601 dates. Tests use `@MockBean`. |
 
 The JDK is declared by `<java.version>` in each `pom.xml`. The Makefile and
 `scripts/contract-check.sh` read it from there. Do not run a service under a different JDK.
 
-`scripts/with-jdk.sh <11|17|21> <cmd>` runs `<cmd>` under that JDK. It looks in this order and
-uses the first match:
+`scripts/with-jdk.sh <11|17|21> <cmd>` runs `<cmd>` under that JDK (21 is supported for the
+upcoming migration). It looks in this order and uses the first match:
 
 1. `JAVA_HOME_<version>`, if set. It must point at a JDK of that version, or the script fails.
 2. `/usr/libexec/java_home -v <version>` (macOS-registered JDKs).
 3. `$(brew --prefix)/opt/openjdk@<version>` (Homebrew kegs, which `java_home` does not see).
 
 If none matches, it exits 127 with a message naming the missing version. Other versions are
-rejected. CI exports `JAVA_HOME_11`, `JAVA_HOME_17` and `JAVA_HOME_21` from `actions/setup-java`.
-On a machine without Homebrew, export `JAVA_HOME_<version>=/path/to/jdk`.
+rejected. CI exports `JAVA_HOME_11` and `JAVA_HOME_17` from `actions/setup-java`. On a machine
+without Homebrew, export `JAVA_HOME_<version>=/path/to/jdk`.
 
 ## Build and test
 
@@ -47,12 +47,12 @@ and CI all use it, so no system Maven is needed. Do not call a system `mvn`.
 Service-level test depth differs on purpose: account-service has MockMvc controller tests
 (including 401 and validation errors), `@DataJpaTest` repository tests and a unit test,
 payments-service has MockMvc tests plus a WireMock stub of account-service, and loan-service has
-`@MockitoBean` tests.
+`@MockBean` tests.
 
 ### Run a service for development
 
-From a fresh clone (with JDK 11, 17 and 21 installed, see above), `make run SERVICE=<service>` builds
-the service (tests skipped) and runs it in the foreground on its usual port until Ctrl-C. Each start gets
+From a fresh clone (with JDK 11 and 17 installed, see above), `make run SERVICE=<service>` builds the
+service (tests skipped) and runs it in the foreground on its usual port until Ctrl-C. Each start gets
 a fresh H2 database seeded from `data.sql`. `make` creates `.env` first if it is missing, and the
 service reads `ACCOUNT_SERVICE_PASSWORD` from it. Extra Spring arguments go in `ARGS`, for example
 `make run SERVICE=loan-service ARGS=--server.port=9093`.

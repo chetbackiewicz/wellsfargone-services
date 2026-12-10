@@ -1,11 +1,9 @@
 package com.wellsfargone.loans.web;
 
-import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -16,16 +14,15 @@ import com.wellsfargone.loans.domain.Repayment;
 import com.wellsfargone.loans.service.InvalidLoanStateException;
 import com.wellsfargone.loans.service.LoanNotFoundException;
 import com.wellsfargone.loans.service.LoanService;
-import com.wellsfargone.loans.service.RepaymentRejectedException;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -34,7 +31,7 @@ class LoanControllerTest {
 
     @Autowired private MockMvc mockMvc;
 
-    @MockitoBean private LoanService loanService;
+    @MockBean private LoanService loanService;
 
     private Loan loan() {
         Loan loan = new Loan();
@@ -120,24 +117,6 @@ class LoanControllerTest {
                 .andExpect(jsonPath("$.amount").value("500.00"))
                 .andExpect(jsonPath("$.paidOn").value("2024-06-15"))
                 .andExpect(jsonPath("$.balanceAfter").value("14499.50"));
-    }
-
-    @Test
-    void repaymentOverBalanceIs422WithContractReasonPhraseAndFieldOrder() throws Exception {
-        when(loanService.recordRepayment(any(), any()))
-                .thenThrow(new RepaymentRejectedException("Repayment exceeds outstanding balance"));
-
-        mockMvc.perform(
-                        post("/api/loans/1/repayments")
-                                .contentType(MediaType.APPLICATION_JSON)
-                                .content("{\"amount\":\"500.00\",\"paidOn\":\"2024-06-15\"}"))
-                .andExpect(status().isUnprocessableContent())
-                .andExpect(jsonPath("$.error").value("Unprocessable Entity"))
-                .andExpect(
-                        content()
-                                .string(
-                                        startsWith(
-                                                "{\"status\":422,\"message\":\"Repayment exceeds outstanding balance\",\"error\":")));
     }
 
     @Test

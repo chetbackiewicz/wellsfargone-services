@@ -10,7 +10,7 @@ request/response contracts that pin down exactly how each API behaves today.
 | --- | --- | --- | --- |
 | `account-service` | Spring Boot 2.7.18, Java 11 | 8081 | Deposit account master (`/api/accounts`), HTTP Basic |
 | `payments-service` | Spring Boot 2.7.18, Java 11 | 8082 | Payment initiation, release and fraud hold (`/api/payments`) |
-| `loan-service` | Spring Boot 4.2.0, Java 21 | 8083 | Loan applications and repayments (`/api/loans`) |
+| `loan-service` | Spring Boot 3.5.16, Java 17 | 8083 | Loan applications and repayments (`/api/loans`) |
 
 ## Quick start
 
@@ -26,6 +26,6 @@ The first `make` run creates a gitignored `.env` from `.env.example` with the lo
 services need. Health: `GET /actuator/health` on each port. payments-service needs account-service
 running for `POST /api/payments`. Runbooks for common failures are in [runbooks/](runbooks/README.md).
 
-Requirements: GNU make, `curl`, `jq` 1.7+, `python3`, and JDK 11, 17 and 21. Each service ships a Maven
+Requirements: GNU make, `curl`, `jq` 1.7+, `python3`, and JDK 11 and JDK 17. Each service ships a Maven
 wrapper (`mvnw`, Maven 3.9.16), so Maven itself is downloaded on first use. See
 [AGENTS.md](AGENTS.md) for how the JDKs are located and for the contract rules.
