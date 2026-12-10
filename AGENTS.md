@@ -11,7 +11,7 @@ Spring Boot app with an in-memory H2 database seeded from `src/main/resources/da
 | --- | --- | --- | --- |
 | `account-service` | 2.7.18 | **11** | Open, list, look up, search (by holder) and change status (ACTIVE, FROZEN, CLOSED) of deposit accounts. HTTP Basic via `WebSecurityConfigurerAdapter`, Swagger docs from springfox 3.0.0, `javax.*`. About 20 seeded accounts. |
 | `payments-service` | 2.7.18 | **11** | Create, get, list, release and hold payments. Checks the account is ACTIVE by calling account-service with `RestTemplate`. Config is `@ConstructorBinding` `@ConfigurationProperties`. `javax.*`. About 30 seeded payments. `GET /api/payments/` (trailing slash) is a supported call, because the UI client uses it. |
-| `loan-service` | 3.5.16 | **21** | Create loan applications, get and list loans, record repayments. `jakarta.*`, a custom Jackson 2 `MoneySerializer` (money as a two-decimal string), ISO-8601 dates. Tests use `@MockBean`. |
+| `loan-service` | 4.2.0 | **21** | Create loan applications, get and list loans, record repayments. `jakarta.*`, a custom Jackson 3 `MoneySerializer` (money as a two-decimal string), ISO-8601 dates. Tests use `@MockitoBean`. |
 
 The JDK is declared by `<java.version>` in each `pom.xml`. The Makefile and
 `scripts/contract-check.sh` read it from there. Do not run a service under a different JDK.
@@ -47,7 +47,7 @@ and CI all use it, so no system Maven is needed. Do not call a system `mvn`.
 Service-level test depth differs on purpose: account-service has MockMvc controller tests
 (including 401 and validation errors), `@DataJpaTest` repository tests and a unit test,
 payments-service has MockMvc tests plus a WireMock stub of account-service, and loan-service has
-`@MockBean` tests.
+`@MockitoBean` tests.
 
 ### Run a service for development
 

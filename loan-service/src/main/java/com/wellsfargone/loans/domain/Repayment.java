@@ -1,6 +1,5 @@
 package com.wellsfargone.loans.domain;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.wellsfargone.loans.json.MoneySerializer;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -12,6 +11,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import tools.jackson.databind.annotation.JsonSerialize;
 
 @Entity
 @Table(name = "repayments")

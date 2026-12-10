@@ -14,8 +14,19 @@ spring:
     hibernate:
       ddl-auto: create-drop
   jackson:
-    serialization:
-      write-dates-as-timestamps: false
+    # Jackson 3 sorts properties alphabetically by default; responses keep declaration order.
+    mapper:
+      sort-properties-alphabetically: false
+    datatype:
+      datetime:
+        write-dates-as-timestamps: false
+    # Jackson 3 rejects content after the JSON body by default; Boot 3.5 accepted it.
+    deserialization:
+      fail-on-trailing-tokens: false
+    # Boot's own error body has a java.util.Date timestamp: Jackson 2 wrote "+00:00", Jackson 3 writes "Z".
+    # Boot parses this with SimpleDateFormat, so an "xxx" offset pattern fails startup.
+    date-format: "yyyy-MM-dd'T'HH:mm:ss.SSS'+00:00'"
+    time-zone: UTC
 
 wellsfargone:
   loans:
@@ -25,6 +36,9 @@ wellsfargone:
 # Health is the only actuator endpoint served over HTTP. Micrometer still records metrics in-process.
 management:
   endpoints:
+    # Boot's isolated endpoint mapper sorts properties alphabetically; use the application mapper instead.
+    jackson:
+      isolated-json-mapper: false
     web:
       exposure:
         include: health
