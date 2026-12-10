@@ -187,14 +187,10 @@ Rules:
 - `authorizeHttpRequests` applies to every dispatch type, including ERROR. If an unauthenticated or error
   response changes shape, fix it in the exception handling. Do not open `/error` to everyone.
 - Consequence of the ERROR dispatch rule: an anonymous request to a permitted path that ends in an error
-  (for example `/webjars/x` or `/v3/api-docs/unknown`) now gets 401 with an empty body instead of the
-  original status with Boot's error body. Endpoints that write their own response without `sendError` are
-  not affected: `/actuator/health/foo` stays 404. Keep the rules one to one: do not permit the ERROR dispatch
-  type or `/error`. This is a narrowing: record it in the notes and the merge request. (account-service
+  (for example `/webjars/x` or `/actuator/health/foo`) now gets 401 with an empty body instead of the
+  original status with Boot's error body. Keep the rules one to one: do not permit the ERROR dispatch type
+  or `/error`. This is a narrowing: record it in the notes and the merge request. (account-service
   migration.)
-- The same rule makes `TRACE` on any path 401, with or without credentials (2.7: 405 from Tomcat). Tomcat
-  rejects `TRACE` before the filter chain runs, so the error dispatch carries no authentication. Record it as
-  a narrowing; do not add a rule for it. (account-service migration.)
 - Security 6 changes the default `X-XSS-Protection` header from `1; mode=block` to `0`. Keep the headers
   identical with `headers(h -> h.xssProtection(x -> x.headerValue(XXssProtectionHeaderWriter.HeaderValue.ENABLED_MODE_BLOCK)))`
   and note it. (account-service migration.)
@@ -203,17 +199,9 @@ Rules:
   `HttpSecurity#apply` becomes `with`. The Access API (`AccessDecisionManager`) moved to a legacy module.
   Redirects use relative URIs. Review the Spring Security 6.0 and 7.0 migration guides if you use anything
   beyond Basic auth.
-- Security 7's `BasicAuthenticationEntryPoint` adds `charset="UTF-8"` to the Basic challenge
-  (`WWW-Authenticate: Basic realm="Realm", charset="UTF-8"`). Keep the old `Basic realm="Realm"` with
-  `setCharset(null)` on that entry point, passed through `httpBasic(basic -> basic.authenticationEntryPoint(...))`
-  with the realm unchanged and no other rule change. `httpBasic()` normally wraps it in a
-  `DelegatingAuthenticationEntryPoint` that answers `X-Requested-With: XMLHttpRequest` with a plain 401 (no
-  `WWW-Authenticate`), so rebuild that too (`DelegatingAuthenticationEntryPoint.builder()`,
-  `HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)` for `new RequestHeaderRequestMatcher("X-Requested-With", "XMLHttpRequest")`,
-  the Basic entry point as default). Pin it with a test that asserts the exact header for an anonymous request
-  and a wrong password, and no header for the XHR request, and confirm it fails without the change.
-  Security 5.7 sent the challenge twice for a wrong password; 6+ sends it once. That count is not restored:
-  record it in the notes. (account-service migration, confirmed in loan-service.)
+- Security 7 adds `charset="UTF-8"` to the Basic auth challenge (`WWW-Authenticate: Basic realm="Realm", charset="UTF-8"`).
+  Keeping the old header would need a custom entry point, so leave it, do not widen anything to avoid it,
+  and record it as a behavior change in the notes and the merge request. (account-service migration.)
 - Tests: `@WebMvcTest` slices may not pick up a `SecurityFilterChain` declared in a plain `@Configuration`.
   If a controller test starts to get 401/403 it did not get before, add `@Import(SecurityConfig.class)` so the
   test runs against the production rules. Never fix it with `addFilters = false` or a relaxed test config.
@@ -259,34 +247,6 @@ springfox has no Boot 3+ support. Remove it and its workarounds:
 - springdoc 2.8.x logs two startup WARNs unless `springdoc.api-docs.enabled: true` and
   `springdoc.swagger-ui.enabled: true` are set explicitly. Set both (no behavior change) so the startup
   log grep in the Definition of done stays clean. (account-service migration.)
-- **springdoc makes the API speak YAML.** springdoc depends on `jackson-dataformat-yaml` (Jackson 2 with
-  springdoc 2.x, Jackson 3 with 3.x), and Spring MVC registers a YAML message converter whenever that is on
-  the classpath. The API then answers `Accept: application/yaml` with 200 and accepts YAML request bodies
-  (201/200 where 2.7 gave 406/415), and 415/406 responses list `application/yaml` in `Accept`. No contract
-  catches it. On Boot 4 remove the converter in a `WebMvcConfigurer`:
-
-```java
-@Override
-public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
-    builder.configureMessageConvertersList(
-            converters -> converters.removeIf(c -> c instanceof JacksonYamlHttpMessageConverter));
-}
-```
-
-  springdoc writes `/v3/api-docs.yaml` itself and keeps working (that URL is new compared with springfox:
-  note it). Spring Framework 6+ also adds an `Accept` header to 406 responses. If the base sent the 406 without
-  it, handle `HttpMediaTypeNotAcceptableException` in an `@ExceptionHandler`, but keep both forms the base sent:
-  Boot 2.7 rendered the 406 through its error controller, so a client whose `Accept` has any type compatible with
-  `text/html` (`text/html`, `text/*`, whatever the quality, also next to other types) got the Whitelabel page and
-  every other client an empty 406. An empty-only handler turns the HTML page into an empty body. Return
-  `new ModelAndView("error", model, HttpStatus.NOT_ACCEPTABLE)` (model: `timestamp`, `status`, `error`, `path`) for
-  HTML clients and an empty 406 otherwise, from one method (two methods split by `produces` pick by the client's
-  preferred type, which differs from 2.7 for `Accept: application/yaml, text/html;q=0.5`). Handling it there also
-  keeps the 406 out of the ERROR dispatch, so anonymous requests to public paths keep their 406 instead of 401.
-  Pin it with a test (YAML `Accept` → empty 406 with no `Accept` header, `text/html` → Whitelabel 406, YAML body →
-  415 with the base's `Accept` header) that fails without the change, and add the YAML and `text/html` probes below
-  to the base-versus-branch comparison, on the API, Actuator and `/v3/api-docs`, with and without credentials.
-  (account-service migration.)
 
 ### @ConstructorBinding (payments-service)
 
@@ -368,8 +328,7 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> {
   Because Actuator now follows every application Jackson setting, diff the Actuator bodies against the base
   (Definition of done) rather than assuming. Pin it with a test that asserts the exact health and probe bodies
   with `content().string(...)`, and confirm the test fails with the setting `true`. (Found in account-service
-  and loan-service.)
-- Error messages that embed Jackson text, such as "Malformed request", must still match the golden body.
+  and loan-service.)- Error messages that embed Jackson text, such as "Malformed request", must still match the golden body.
   If the handler used `com.fasterxml.jackson` exception types or `HttpMessageNotReadableException`
   messages, make it produce the golden message from the exception type, not from Jackson's wording.
 - **Byte compatibility.** `scripts/contract-check.sh` ignores field order, but the responses must keep
@@ -386,11 +345,7 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> {
   loan-service migrations.)
 - Also replay a few requests outside the contracts on the base commit and on your branch and diff them
   (unknown property, trailing content after the body, wrong types, malformed dates, unmapped paths,
-  unsupported methods, `TRACE`, `Accept: application/yaml`, `application/xml` and `text/html`, a YAML request body,
-  CORS pre-flights with and without credentials, a wrong password, and `X-Requested-With: XMLHttpRequest` without
-  credentials).
-  Compare the headers as well as status and body. The contracts do not cover these, and Jackson 3 defaults
-  and the Spring Framework 7 and Security 7 changes alter some of them.
+  unsupported methods). The contracts do not cover these, and Jackson 3 defaults change some of them.
   When you mask ids and timestamps for the diff, mask only the digits (for example replace each digit with
   `N`) so a format change such as `+00:00` to `Z` still shows.
 
@@ -450,24 +405,6 @@ These Spring Framework 6/7 changes commonly change error bodies. Read the diff b
   behind Basic auth.
 - Do not set any other Spring Boot 4 default (forwarded headers, Tomcat redirects) unless a test or
   contract needs it, and note it if you do.
-- **CORS pre-flight without CORS configuration (Spring Framework 7.0,
-  [spring-framework#31839](https://github.com/spring-projects/spring-framework/issues/31839)).** With no CORS
-  configuration, Boot 3.5 answered a pre-flight (`OPTIONS` with `Origin` and `Access-Control-Request-Method`) with
-  403 "Invalid CORS request", and added `Vary: Origin, Access-Control-Request-Method, Access-Control-Request-Headers`
-  to responses from Boot's own handlers (for example the 404 for an unmapped path). Boot 4.2 answers the pre-flight
-  with 200, the servlet default `Allow` header and no CORS headers, and drops those `Vary` headers. No CORS access is
-  granted. There is no setting for the old behavior. A global `addCorsMappings` with no allowed origins is **not** a
-  fix: it rejects every cross-origin API request with 403 and adds `Vary` to every response. Only a custom
-  `CorsProcessor` restores it, so do not add one without approval. Record the change in the notes and the merge
-  request. The change only concerns requests with no matching CORS configuration (`@CrossOrigin`, `addCorsMappings`,
-  `management.endpoints.web.cors.*`, Spring Security `cors()`). Compare pre-flights against the base in every case.
-  With Spring Security, a pre-flight reaches the CORS processor only where the chain lets it through: on
-  account-service an anonymous pre-flight to `/api/**` or to `/actuator/health` (public for `GET` only) is still 401,
-  but an anonymous pre-flight to a path that is `permitAll` for every method (`/v3/api-docs`, `/swagger-ui/index.html`,
-  `/webjars/**`) and any pre-flight with valid Basic credentials changes 403 → 200. (loan-service and account-service
-  migrations.)
-- Framework 7.1 adds an empty `Accept-Query` header (HTTP `QUERY` support) to the plain `OPTIONS` answer for a
-  mapped path. Pre-flights, 404s and 401s do not get it. It cannot be turned off. Record it.
 
 ## Reading a contract diff
 
@@ -483,8 +420,6 @@ These Spring Framework 6/7 changes commonly change error bodies. Read the diff b
 | Field order changed (only visible with the `jq` order check) after the 4.2 hop | `SORT_PROPERTIES_ALPHABETICALLY` (Jackson 3 default) |
 | Field order changed after the 3.5 hop | A single constructor detected as a creator under `-parameters` (Jackson 2 writes its parameters first): pin `@JsonPropertyOrder` |
 | `/actuator/health` is `{"groups":[...],"status":"UP"}` instead of `{"status":"UP","groups":[...]}` (Actuator comparison, not the contract check) | Actuator's isolated `JsonMapper` sorts alphabetically, see "Actuator field order" |
-| `Accept: application/yaml` answers 200 or a YAML body is accepted (base: 406/415) | springdoc's `jackson-dataformat-yaml` registers a YAML converter, see "springfox to springdoc-openapi" |
-| `WWW-Authenticate: Basic realm="Realm", charset="UTF-8"` instead of `Basic realm="Realm"` | Security 7 `BasicAuthenticationEntryPoint` charset, see "Spring Security" (`setCharset(null)`) |
 | Boot's error body `timestamp` ends in `Z` instead of `+00:00` (raw diff only; the contract check masks it) | Jackson 3 `java.util.Date` format, see the `java.util.Date` row in the Jackson 3 table |
 | `"error": "Unprocessable Content"` instead of `"Unprocessable Entity"` | `HttpStatus.UNPROCESSABLE_CONTENT` reason phrase (Spring Framework 7.1) |
 | Service fails to start: `No enum constant tools.jackson.databind.SerializationFeature.write-dates-as-timestamps` | Old Jackson 2 property key, see the Jackson 3 table |
@@ -549,12 +484,6 @@ diff /tmp/<service>-actuator-base.txt /tmp/<service>-actuator-branch.txt
 
    The diff must be empty. Field order counts: `{"status":"UP","groups":[...]}` and
    `{"groups":[...],"status":"UP"}` are different bodies.
-
-   Also diff status, all response headers (except `Date`, `Content-Length` and connection headers) and bodies
-   (digits masked) against the base jar for: a cross-origin pre-flight to an API path, to `/actuator/health` and to
-   an unmapped path; a cross-origin GET and POST; a plain `OPTIONS`; Boot's 404 for an unmapped path; and one normal
-   call per endpoint. For account-service send each of these with and without Basic auth. Every difference goes in
-   the notes.
 5. **The service-level `MIGRATION_NOTES.md` exists** and covers every behavior-relevant change.
 6. `spring-boot-starter-classic`, the properties migrator, `use-jackson2-defaults`, and
    `spring-boot-jackson2` are not in the final pom and config.

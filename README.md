@@ -8,7 +8,7 @@ request/response contracts that pin down exactly how each API behaves today.
 
 | Service | Stack | Port | What it does |
 | --- | --- | --- | --- |
-| `account-service` | Spring Boot 4.2.0, Java 21 | 8081 | Deposit account master (`/api/accounts`), HTTP Basic |
+| `account-service` | Spring Boot 2.7.18, Java 11 | 8081 | Deposit account master (`/api/accounts`), HTTP Basic |
 | `payments-service` | Spring Boot 2.7.18, Java 11 | 8082 | Payment initiation, release and fraud hold (`/api/payments`) |
 | `loan-service` | Spring Boot 4.2.0, Java 21 | 8083 | Loan applications and repayments (`/api/loans`) |
 
