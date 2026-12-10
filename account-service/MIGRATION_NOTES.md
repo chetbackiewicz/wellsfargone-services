@@ -112,9 +112,16 @@ with and without credentials). The net change against 2.7 for each item is state
   low or zero quality next to other types) gets Boot's Whitelabel error page ("type=Not Acceptable, status=406",
   `text/html;charset=UTF-8`, `Content-Language: en`), every other client an empty 406 with no `Content-Type`.
   Spring Framework 6+ adds an `Accept` header (the supported types) to 406 responses; neither form sends it, as on
-  2.7. An invalid `Accept` value gets the empty 406, as on 2.7. The `Accept` header on 415
+  2.7. An unparsable `Accept` value (for example `foo`, `a/b/c`, `text/html;q=abc`) gets the empty 406, as on 2.7;
+  the one exception is a list of empty values (`Accept: ,`) on Actuator health, see the next item. The `Accept` header on 415
   (`application/json, application/*+json`) is the same as on 2.7. Pinned by `MediaTypesTest`; measured with the
   342 `Accept` probes, where every 406 is identical to 2.7.
+- **`Accept: ,` on `/actuator/health` and its probes: 500 → 200** (off-contract improvement). On 2.7 a list of empty
+  media types (`Accept: ,`) made Actuator fail with `InvalidMimeTypeException`: 500 with Boot's JSON error body, with and
+  without credentials, on `/actuator/health` and `/actuator/health/liveness`. Spring Framework 7 treats the empty list as
+  "any type", so the branch answers 200 with the normal health body. Deterministic on both jars. Other paths answer
+  `Accept: ,` as on 2.7 (`/api/accounts/1` 200 with credentials, `/v3/api-docs` 200). Not reverted: it only removes a
+  500 on a public endpoint for a malformed header.
 - **`WWW-Authenticate` kept**: every 401 still sends `Basic realm="Realm"`. Spring Security 7 adds
   `charset="UTF-8"` (RFC 7617) by default; `SecurityConfig` turns that off on the Basic entry point (see "Code and
   test changes"). XHR requests still get a 401 without the header, as on 2.7.
