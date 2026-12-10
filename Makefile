@@ -16,8 +16,8 @@ endif
 endif
 export ACCOUNT_SERVICE_PASSWORD
 
-# The per-service build-%, test-%, contract-%, format-% and lint-% targets are pattern rules, so they must not be .PHONY.
-.PHONY: all build test contract contract-all format lint setup-hooks
+# The per-service build-%, test-%, contract-%, run-%, format-% and lint-% targets are pattern rules, so they must not be .PHONY.
+.PHONY: all build test contract contract-all run format lint setup-hooks check-docs
 
 all: build test contract-all
 
@@ -32,6 +32,16 @@ contract:
 
 contract-all: $(addprefix contract-,$(TARGETS))
 	@echo "all contracts matched"
+
+# make run SERVICE=loan-service: build one service (tests skipped) and run it in the foreground on its
+# usual port (server.port in application.yml) until Ctrl-C. Extra Spring arguments go in ARGS, for
+# example ARGS=--server.port=9093. payments-service expects account-service on localhost:8081.
+run:
+	@test -n "$(SERVICE)" || { echo "usage: make run SERVICE=<$(SERVICES)> [ARGS=...]"; exit 2; }
+	@$(MAKE) --no-print-directory run-$(SERVICE)
+
+run-%: build-%
+	$(call WITH_JDK,$*) java -jar $*/target/$*.jar $(ARGS)
 
 build-%:
 	$(call WITH_JDK,$*) $*/mvnw -B -q -f $*/pom.xml -DskipTests package
@@ -61,3 +71,7 @@ lint-%:
 setup-hooks:
 	git config core.hooksPath .githooks
 	@echo "pre-commit hook installed (runs spotless:check on staged services)"
+
+# Static AGENTS.md check: links and repo paths exist, documented make targets exist. CI also runs --run.
+check-docs:
+	python3 scripts/check-agents-md.py

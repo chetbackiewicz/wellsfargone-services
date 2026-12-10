@@ -19,10 +19,12 @@ make all                              # build, test and contract-check every ser
 make test SERVICE=loan-service        # one service
 make contract SERVICE=payments-service
 make setup-hooks                      # once per clone: pre-commit formatting check
+make run SERVICE=loan-service         # build and run one service on its port (Ctrl-C to stop)
 ```
 
 The first `make` run creates a gitignored `.env` from `.env.example` with the local dev password the
-services need. Health: `GET /actuator/health` on each port.
+services need. Health: `GET /actuator/health` on each port. payments-service needs account-service
+running for `POST /api/payments`. Runbooks for common failures are in [runbooks/](runbooks/README.md).
 
 Requirements: GNU make, `curl`, `jq` 1.7+, `python3`, and JDK 11 and JDK 17. Each service ships a Maven
 wrapper (`mvnw`, Maven 3.9.16), so Maven itself is downloaded on first use. See

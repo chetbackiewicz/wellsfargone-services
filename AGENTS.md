@@ -34,9 +34,10 @@ make build                          # package every service (tests skipped)
 make test                           # unit and integration tests for every service
 make contract SERVICE=<service>     # replay the contracts against a freshly started service
 make all                            # build, test, then contract-check every service
+make run SERVICE=<service>          # build one service and run it on its port until Ctrl-C
 ```
 
-`build`, `test` and `all` take an optional `SERVICE=<name>`. `make contract` requires it.
+`build`, `test` and `all` take an optional `SERVICE=<name>`. `make contract` and `make run` require it.
 Without make: `./scripts/with-jdk.sh <jdk> <service>/mvnw -f <service>/pom.xml test`.
 
 Each service commits a Maven wrapper (`mvnw`, `.mvn/wrapper/maven-wrapper.properties`) pinned to
@@ -48,7 +49,28 @@ Service-level test depth differs on purpose: account-service has MockMvc control
 payments-service has MockMvc tests plus a WireMock stub of account-service, and loan-service has
 `@MockBean` tests.
 
+### Run a service for development
+
+From a fresh clone (with JDK 11 and 17 installed, see above), `make run SERVICE=<service>` builds the
+service (tests skipped) and runs it in the foreground on its usual port until Ctrl-C. Each start gets
+a fresh H2 database seeded from `data.sql`. `make` creates `.env` first if it is missing, and the
+service reads `ACCOUNT_SERVICE_PASSWORD` from it. Extra Spring arguments go in `ARGS`, for example
+`make run SERVICE=loan-service ARGS=--server.port=9093`.
+
+| Service | Port | Try it |
+| --- | --- | --- |
+| `account-service` | 8081 | `curl -u "wf-service:$ACCOUNT_SERVICE_PASSWORD" localhost:8081/api/accounts/1` |
+| `payments-service` | 8082 | `curl localhost:8082/api/payments/1` |
+| `loan-service` | 8083 | `curl localhost:8083/api/loans/1` |
+
+`curl localhost:<port>/actuator/health` returns `{"status":"UP",...}` once the service is ready. For
+the account-service call, load `.env` into your shell first: `set -a; . ./.env; set +a`.
+payments-service calls account-service at `localhost:8081` when it creates a payment, so run
+`make run SERVICE=account-service` in another terminal first. Without it, payments-service still
+starts, but `POST /api/payments` returns 503 (see `runbooks/payments-account-lookup-503.md`).
+
 ### Coverage gates and test reports
+
 
 `mvn test` (and so `make test`) runs JaCoCo and fails if line coverage drops below the gate in
 `<jacoco.line.minimum>` in each `pom.xml`: account-service 0.80, payments-service 0.85,
@@ -104,8 +126,8 @@ service with a missing secret refuses to start. Today there is one:
 
 - Locally, values live in `.env` (gitignored). `make` creates it from `.env.example` on first use,
   and the Makefile and `scripts/contract-check.sh` load and export it. An exported variable wins.
-- To run a service by hand: `set -a; . ./.env; set +a`, then
-  `./scripts/with-jdk.sh 11 java -jar account-service/target/account-service.jar`.
+- `make run` loads `.env` itself. To run a built jar by hand instead: `set -a; . ./.env; set +a`,
+  then `./scripts/with-jdk.sh 11 java -jar account-service/target/account-service.jar`.
 - CI reads `ACCOUNT_SERVICE_PASSWORD` from a GitHub Actions repository secret and never creates `.env`.
 - Tests set their own credentials with `@SpringBootTest(properties = ...)` or `@TestPropertySource`.
   Never add a real or default password to `application.yml`, tests or docs.
@@ -125,19 +147,37 @@ account-service that must return 401.
   It ignores `id` (numbers), and `timestamp`, `createdAt` and `updatedAt` (only when they are
   ISO-8601 strings), see `scripts/normalize.jq`. Everything else must match exactly: field order is
   ignored, but number formatting, string formats and extra or missing fields are not.
-- `contracts/<service>/contract.env` holds Basic auth credentials and declares dependencies.
-  payments-service depends on account-service, so the script starts a real account-service first.
+- `contracts/account-service/contract.env` holds the Basic auth credentials the requests use, and
+  `contracts/payments-service/contract.env` declares that payments-service depends on
+  account-service, so the script starts a real account-service first. loan-service needs neither.
 - The check runs headless and needs no ports other than free ones it picks itself.
 
 Request file format: `{"method": "POST", "path": "/api/x", "auth": true, "body": {...}}`.
 `auth` defaults to true (uses `contract.env` credentials) and `body` is optional.
 Response file format: `{"status": 200, "body": {...}}`. `body` is `null` when the response is empty.
 
+## Runbooks and skills
+
+- [runbooks/](runbooks/README.md): symptoms, diagnosis and fixes for a service that will not start,
+  payments-service answering 503 on account lookups, a failing contract check, and CI failures.
+- [.factory/skills/contract-check](.factory/skills/contract-check/SKILL.md): the step-by-step
+  workflow for running contract checks and handling a failing one without touching golden files.
+
+## Keeping this file accurate
+
+`scripts/check-agents-md.py` checks that every link and repo path in AGENTS.md, README.md, the
+runbooks and the skills exists, and that every `make` command in this file's `sh` blocks is a real
+target. `make check-docs` runs these static checks. The `agents-md` job in CI also runs every
+command in those `sh` blocks for loan-service (`--run`), including `make run` until
+`/actuator/health` reports UP. When you add, rename or remove a command, target or file, update this
+file in the same change.
+
 ## Conventions
 
 - Keep the three projects independent. Do not add a parent POM or share code between them.
 - API error bodies look like `{status, error, message, timestamp, fieldErrors?}`.
-- CI (`.github/workflows/ci.yml`) runs `make test` and `make contract` for each service.
+- CI (`.github/workflows/ci.yml`) runs `make test` and `make contract` for each service, and the
+  `agents-md` job validates this file.
   `gitleaks.yml` scans the full git history with `.gitleaks.toml` (default rules plus repo rules for
   Spring `${VAR:fallback}` defaults and filled-in env files). `.gitleaksignore` lists accepted
   findings by fingerprint, each with a reason. `codeql.yml` runs CodeQL (Java, security-and-quality).
