@@ -38,7 +38,7 @@ java_version_of() {
 
 build() {
   echo "==> building $1 (JDK $(java_version_of "$1"))"
-  "$ROOT/scripts/with-jdk.sh" "$(java_version_of "$1")" mvn -B -q -f "$ROOT/$1/pom.xml" -DskipTests package
+  "$ROOT/scripts/with-jdk.sh" "$(java_version_of "$1")" "$ROOT/$1/mvnw" -B -q -f "$ROOT/$1/pom.xml" -DskipTests package
 }
 
 # start <service> <port> [extra spring args...]

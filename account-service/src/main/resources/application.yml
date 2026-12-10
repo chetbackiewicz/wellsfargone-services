@@ -22,3 +22,14 @@ wellsfargone:
   security:
     username: wf-service
     password: ${ACCOUNT_SERVICE_PASSWORD:wf-s3cret}
+
+# /actuator/health is public; /actuator/metrics requires the service's Basic auth (SecurityConfig).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true

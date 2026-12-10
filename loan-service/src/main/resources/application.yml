@@ -21,3 +21,14 @@ wellsfargone:
   loans:
     auto-approve-limit: 100000.00
     manual-review-limit: 1000000.00
+
+# Health is the only actuator endpoint served over HTTP. Micrometer still records metrics in-process.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -15,7 +15,7 @@ for svc in $services; do
   [ -f "$svc/pom.xml" ] || continue
   jdk="$(sed -n 's:.*<java.version>\(.*\)</java.version>.*:\1:p' "$svc/pom.xml" | head -1)"
   echo "pre-commit: spotless:check $svc (JDK $jdk)"
-  if ! ./scripts/with-jdk.sh "$jdk" mvn -B -q -f "$svc/pom.xml" spotless:check; then
+  if ! ./scripts/with-jdk.sh "$jdk" "$svc/mvnw" -B -q -f "$svc/pom.xml" spotless:check; then
     echo "pre-commit: $svc is not formatted. Run: make format SERVICE=$svc" >&2
     status=1
   fi

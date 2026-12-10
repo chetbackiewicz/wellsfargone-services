@@ -37,7 +37,11 @@ make all                            # build, test, then contract-check every ser
 ```
 
 `build`, `test` and `all` take an optional `SERVICE=<name>`. `make contract` requires it.
-Without make: `JAVA_HOME=<jdk> mvn -f <service>/pom.xml test`.
+Without make: `./scripts/with-jdk.sh <jdk> <service>/mvnw -f <service>/pom.xml test`.
+
+Each service commits a Maven wrapper (`mvnw`, `.mvn/wrapper/maven-wrapper.properties`) pinned to
+Maven 3.9.16 with a SHA-256 checksum. The Makefile, `scripts/contract-check.sh`, the pre-commit hook
+and CI all use it, so no system Maven is needed. Do not call a system `mvn`.
 
 Service-level test depth differs on purpose: account-service has MockMvc controller tests
 (including 401 and validation errors), `@DataJpaTest` repository tests and a unit test,
@@ -56,6 +60,20 @@ summarizes them (slowest, failed and flaky tests). CI passes
 `MVN_FLAGS=-Dsurefire.rerunFailingTestsCount=2`, so a test that only passes on a rerun is reported
 as flaky in the job summary, and CI keeps the Surefire and JaCoCo reports as artifacts.
 
+## Health and metrics
+
+Every service includes Spring Boot Actuator. `GET /actuator/health` (plus `/actuator/health/liveness`
+and `/actuator/health/readiness`) is public and returns `{"status":"UP",...}` once the app is ready.
+Micrometer records JVM, HTTP and datasource metrics in every service:
+
+- account-service also serves `/actuator/metrics`, behind the same Basic auth as the API. Only the
+  health endpoints are exempt from auth (`SecurityConfig`).
+- payments-service and loan-service have no auth, so they serve health only over HTTP; metrics
+  stay in-process.
+
+Actuator endpoints are operational, not API: do not add them to `contracts/`. account-service keeps
+a `BeanPostProcessor` in `SwaggerConfig` because springfox 3.0.0 crashes on Actuator's handler
+mappings under Boot 2.6+. Remove it when springfox is replaced during the migration.
 ## Style and validation
 
 Each service runs Spotless (google-java-format 1.24.0, AOSP style) and Checkstyle

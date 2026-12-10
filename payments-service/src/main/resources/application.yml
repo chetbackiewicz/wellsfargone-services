@@ -23,3 +23,14 @@ wellsfargone:
     read-timeout: 5s
   payments:
     max-amount: "50000.00"
+
+# Health is the only actuator endpoint served over HTTP. Micrometer still records metrics in-process.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -20,5 +20,6 @@ make test SERVICE=loan-service        # one service
 make contract SERVICE=payments-service
 ```
 
-Requirements: GNU make, Maven 3.9+, `curl`, `jq` 1.7+, `python3`, and JDK 11 and JDK 17. See
+Requirements: GNU make, `curl`, `jq` 1.7+, `python3`, and JDK 11 and JDK 17. Each service ships a Maven
+wrapper (`mvnw`, Maven 3.9.16), so Maven itself is downloaded on first use. See
 [AGENTS.md](AGENTS.md) for how the JDKs are located and for the contract rules.

@@ -24,10 +24,10 @@ contract-all: $(addprefix contract-,$(TARGETS))
 	@echo "all contracts matched"
 
 build-%:
-	$(call WITH_JDK,$*) mvn -B -q -f $*/pom.xml -DskipTests package
+	$(call WITH_JDK,$*) $*/mvnw -B -q -f $*/pom.xml -DskipTests package
 
 test-%:
-	$(call WITH_JDK,$*) mvn -B -f $*/pom.xml $(MVN_FLAGS) test
+	$(call WITH_JDK,$*) $*/mvnw -B -f $*/pom.xml $(MVN_FLAGS) test
 
 contract-%:
 	./scripts/contract-check.sh $*
@@ -38,10 +38,10 @@ format: $(addprefix format-,$(TARGETS))
 lint: $(addprefix lint-,$(TARGETS))
 
 format-%:
-	$(call WITH_JDK,$*) mvn -B -q -f $*/pom.xml spotless:apply
+	$(call WITH_JDK,$*) $*/mvnw -B -q -f $*/pom.xml spotless:apply
 
 lint-%:
-	$(call WITH_JDK,$*) mvn -B -q -f $*/pom.xml spotless:check checkstyle:check
+	$(call WITH_JDK,$*) $*/mvnw -B -q -f $*/pom.xml spotless:check checkstyle:check
 
 setup-hooks:
 	git config core.hooksPath .githooks
