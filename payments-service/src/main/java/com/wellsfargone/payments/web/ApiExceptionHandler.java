@@ -23,9 +23,15 @@ public class ApiExceptionHandler {
         return respond(HttpStatus.NOT_FOUND, ex.getMessage(), null);
     }
 
+    // Spring Framework 7 names 422 UNPROCESSABLE_CONTENT ("Unprocessable Content"); the API keeps
+    // the reason phrase clients already parse.
+    private static final String UNPROCESSABLE_ENTITY_PHRASE = "Unprocessable Entity";
+
     @ExceptionHandler(PaymentRejectedException.class)
     public ResponseEntity<ApiError> rejected(PaymentRejectedException ex) {
-        return respond(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), null);
+        HttpStatus status = HttpStatus.UNPROCESSABLE_CONTENT;
+        return ResponseEntity.status(status)
+                .body(new ApiError(status, UNPROCESSABLE_ENTITY_PHRASE, ex.getMessage(), null));
     }
 
     @ExceptionHandler(InvalidPaymentStateException.class)

@@ -21,8 +21,13 @@ public class ApiError {
     private final Map<String, String> fieldErrors;
 
     public ApiError(HttpStatus status, String message, Map<String, String> fieldErrors) {
+        this(status, status.getReasonPhrase(), message, fieldErrors);
+    }
+
+    public ApiError(
+            HttpStatus status, String error, String message, Map<String, String> fieldErrors) {
         this.status = status.value();
-        this.error = status.getReasonPhrase();
+        this.error = error;
         this.message = message;
         this.fieldErrors = fieldErrors;
     }
