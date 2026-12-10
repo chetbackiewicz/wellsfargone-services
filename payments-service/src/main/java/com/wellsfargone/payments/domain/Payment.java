@@ -1,18 +1,17 @@
 package com.wellsfargone.payments.domain;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
+import javax.persistence.Column;
+import javax.persistence.Entity;
+import javax.persistence.EnumType;
+import javax.persistence.Enumerated;
+import javax.persistence.GeneratedValue;
+import javax.persistence.GenerationType;
+import javax.persistence.Id;
+import javax.persistence.PrePersist;
+import javax.persistence.Table;
 
 @Entity
 @Table(name = "payments")
@@ -48,8 +47,7 @@ public class Payment {
     @PrePersist
     void onCreate() {
         if (createdAt == null) {
-            // JDK 15+ clocks give nanoseconds; the API sends at most microseconds.
-            createdAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
+            createdAt = LocalDateTime.now();
         }
     }
 
