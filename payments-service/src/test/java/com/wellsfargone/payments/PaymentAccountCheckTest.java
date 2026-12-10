@@ -3,6 +3,7 @@ package com.wellsfargone.payments;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
@@ -78,6 +79,26 @@ class PaymentAccountCheckTest {
                         .withBasicAuth(
                                 new com.github.tomakehurst.wiremock.client.BasicCredentials(
                                         "wf-service", "test-pass")));
+    }
+
+    @Test
+    void accountLookupUsesHttpUrlConnection() throws Exception {
+        stubAccount(1, "ACTIVE");
+
+        mockMvc.perform(
+                        post("/api/payments")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body(1)))
+                .andExpect(status().isCreated());
+
+        // The JDK HttpClient (Boot's default when no other client is present) would send
+        // Upgrade: h2c, HTTP2-Settings, Accept-Encoding and a Java-http-client User-Agent.
+        accountService.verify(
+                getRequestedFor(urlEqualTo("/api/accounts/1"))
+                        .withoutHeader("Upgrade")
+                        .withoutHeader("HTTP2-Settings")
+                        .withoutHeader("Accept-Encoding")
+                        .withHeader("User-Agent", matching("Java/[0-9.]+")));
     }
 
     @Test
