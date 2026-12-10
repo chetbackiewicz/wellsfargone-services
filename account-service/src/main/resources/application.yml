@@ -13,16 +13,22 @@ spring:
     defer-datasource-initialization: true
     hibernate:
       ddl-auto: create-drop
-  mvc:
-    pathmatch:
-      # springfox 3.0.0 cannot cope with the PathPattern parser that became the default in Boot 2.6
-      matching-strategy: ant_path_matcher
 
 wellsfargone:
   security:
     username: wf-service
     # No default: the service fails to start unless ACCOUNT_SERVICE_PASSWORD is set (see .env.example).
     password: ${ACCOUNT_SERVICE_PASSWORD}
+
+# Same scope as the springfox Docket it replaced: only the API controllers, only /api/**.
+# The endpoints are enabled explicitly (as before with springfox) so springdoc does not warn at startup.
+springdoc:
+  packages-to-scan: com.wellsfargone.accounts.web
+  paths-to-match: /api/**
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 
 # /actuator/health is public; /actuator/metrics requires the service's Basic auth (SecurityConfig).
 management:

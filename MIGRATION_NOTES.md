@@ -21,6 +21,9 @@ three (`scripts/with-jdk.sh 21` already resolves it).
 
 ## Entries
 
+### 2026-12-10 account-service: Boot 2.7.18 to 3.5.16 to 4.2.0 on Java 21
+Details, behavior changes, side-by-side security rules and evidence: [account-service/MIGRATION_NOTES.md](account-service/MIGRATION_NOTES.md).
+
 ### 2026-12-10 loan-service: Spring Boot 4.2.0 on Java 21
 Boot 3.5.16 / JDK 17 to Boot 4.2.0 / JDK 21 (JDK-only commit first, then one hop). Jackson 3 port of
 `MoneySerializer`, Jackson 3 defaults pinned (field order including Actuator's, trailing tokens, the

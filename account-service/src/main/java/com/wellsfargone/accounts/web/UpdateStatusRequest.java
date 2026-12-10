@@ -1,7 +1,7 @@
 package com.wellsfargone.accounts.web;
 
 import com.wellsfargone.accounts.domain.AccountStatus;
-import javax.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotNull;
 
 public class UpdateStatusRequest {
 
