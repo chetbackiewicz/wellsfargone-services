@@ -18,7 +18,7 @@
 
   <properties>
     <java.version>11</java.version>
-    <wiremock.version>2.35.2</wiremock.version>
+    <wiremock.version>3.0.1</wiremock.version>
     <!-- Boot 2.7 manages Surefire 2.22, which cannot rerun failing JUnit 5 tests -->
     <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
     <jacoco.version>0.8.12</jacoco.version>
