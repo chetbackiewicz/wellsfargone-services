@@ -34,12 +34,19 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      - uses: actions/setup-java@v4
+        id: jdk21
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
 
       # scripts/with-jdk.sh resolves a JDK from JAVA_HOME_<version> first.
       - name: Expose JDKs to with-jdk.sh
         run: |
           echo "JAVA_HOME_11=${{ steps.jdk11.outputs.path }}" >> "$GITHUB_ENV"
           echo "JAVA_HOME_17=${{ steps.jdk17.outputs.path }}" >> "$GITHUB_ENV"
+          echo "JAVA_HOME_21=${{ steps.jdk21.outputs.path }}" >> "$GITHUB_ENV"
 
       - name: Unit and integration tests
         # A failing test is rerun up to twice; one that then passes is reported as flaky.
@@ -71,14 +78,14 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
-        id: jdk17
+        id: jdk21
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: maven
 
       - name: Expose JDK to with-jdk.sh
-        run: echo "JAVA_HOME_17=${{ steps.jdk17.outputs.path }}" >> "$GITHUB_ENV"
+        run: echo "JAVA_HOME_21=${{ steps.jdk21.outputs.path }}" >> "$GITHUB_ENV"
 
       - name: Check AGENTS.md links, paths and commands
         run: python3 scripts/check-agents-md.py --run --service loan-service

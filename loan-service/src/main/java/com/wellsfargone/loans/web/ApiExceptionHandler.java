@@ -17,6 +17,12 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
+    /**
+     * Spring Framework 7 renamed 422 to "Unprocessable Content" (RFC 9110). The API contract keeps
+     * the reason phrase clients already parse.
+     */
+    private static final String UNPROCESSABLE_ENTITY_PHRASE = "Unprocessable Entity";
+
     @ExceptionHandler(LoanNotFoundException.class)
     public ResponseEntity<ApiError> notFound(LoanNotFoundException ex) {
         return respond(HttpStatus.NOT_FOUND, ex.getMessage(), null);
@@ -29,7 +35,9 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(RepaymentRejectedException.class)
     public ResponseEntity<ApiError> unprocessable(RepaymentRejectedException ex) {
-        return respond(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), null);
+        HttpStatus status = HttpStatus.UNPROCESSABLE_CONTENT;
+        return ResponseEntity.status(status)
+                .body(new ApiError(status, UNPROCESSABLE_ENTITY_PHRASE, ex.getMessage(), null));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

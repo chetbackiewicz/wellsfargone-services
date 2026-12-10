@@ -21,5 +21,14 @@ three (`scripts/with-jdk.sh 21` already resolves it).
 
 ## Entries
 
+### 2026-12-10 loan-service: Spring Boot 4.2.0 on Java 21
+Boot 3.5.16 / JDK 17 to Boot 4.2.0 / JDK 21 (JDK-only commit first, then one hop). Jackson 3 port of
+`MoneySerializer`, Jackson 3 defaults pinned (field order including Actuator's, trailing tokens, the
+`+00:00` timestamp in Boot's own error body), the 422 reason phrase kept, `@MockitoBean`. Not restored:
+CORS pre-flights get 200 instead of 403 (no CORS access granted), Boot-handled responses lose their
+`Vary` headers, a plain `OPTIONS` to a mapped path adds an empty `Accept-Query` header (Spring Framework 7.1), and
+`TRACE` gets its 405 with Spring Boot's JSON error body instead of an empty body. Mapped API endpoints unchanged; contracts unchanged. Details:
+[loan-service/MIGRATION_NOTES.md](loan-service/MIGRATION_NOTES.md).
+
 <!-- ### YYYY-MM-DD service: change
 What changed, why, and any behavior difference the contracts or tests caught. -->
