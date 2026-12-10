@@ -1,16 +1,17 @@
 package com.wellsfargone.accounts.domain;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import javax.persistence.Column;
-import javax.persistence.Entity;
-import javax.persistence.EnumType;
-import javax.persistence.Enumerated;
-import javax.persistence.GeneratedValue;
-import javax.persistence.GenerationType;
-import javax.persistence.Id;
-import javax.persistence.PrePersist;
-import javax.persistence.Table;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(name = "accounts")
@@ -43,7 +44,9 @@ public class Account {
     @PrePersist
     void onCreate() {
         if (createdAt == null) {
-            createdAt = LocalDateTime.now();
+            // Java 15+ clocks have nanosecond precision on Linux; keep the microsecond format
+            // of Java 11 (and of the TIMESTAMP column the value is read back from).
+            createdAt = LocalDateTime.now().truncatedTo(ChronoUnit.MICROS);
         }
     }
 
