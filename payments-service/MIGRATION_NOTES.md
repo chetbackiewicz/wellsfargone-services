@@ -37,8 +37,9 @@ Pom dependency changes:
   `spring-boot-starter-webmvc-test` (MockMvc, `@WebMvcTest`, `@AutoConfigureMockMvc`, and through it JUnit,
   Mockito, AssertJ). No `-test` companion for data-jpa, validation or actuator: no test uses their test support.
 - WireMock stays on `wiremock-jre8-standalone` 2.35.2. It is a shaded jar (its own Jetty 9 and Jackson 2 are
-  relocated), so it does not clash with Boot 4's Jetty-free Tomcat 11 stack or Jackson 3: all 5
-  `PaymentAccountCheckTest` tests pass unchanged and `mvnw dependency:tree` shows no unshaded
+  relocated), so it does not clash with Boot 4's Jetty-free Tomcat 11 stack or Jackson 3: all 6
+  `PaymentAccountCheckTest` tests pass (the 5 from `main` unchanged, plus `accountLookupUsesHttpUrlConnection`
+  from hop 1) and `mvnw dependency:tree` shows no unshaded
   `com.fasterxml.jackson.core:jackson-databind`.
 - `spring-boot-properties-migrator` was added while working on each hop and removed before each commit.
   No `spring-boot-starter-classic`, `spring-boot-jackson2` or `use-jackson2-defaults`.
@@ -92,8 +93,8 @@ behavior except where noted.
   'text/plain;charset=UTF-8' is not supported`, `Could not find acceptable representation` → `No acceptable
   representation`, `Request method 'PUT' not supported` → `Request method 'PUT' is not supported`. Startup
   logs no WARN or deprecation line (Evidence).
-- **Other HTTP-level differences.** Status codes and bodies are the same; only headers (and the `/actuator`
-  link order) differ. None grants access or changes what a client can call.
+- **Other HTTP-level differences.** Status codes and bodies are the same; only headers differ. None grants
+  access or changes what a client can call.
 
   | Request | `main` (Boot 2.7) | Branch | Hop |
   | --- | --- | --- | --- |
@@ -102,12 +103,13 @@ behavior except where noted.
   | `OPTIONS /api/payments/` | `Allow: GET,HEAD,POST,OPTIONS` | `Allow: GET,HEAD,OPTIONS` (the trailing-slash path is mapped for GET only) | 1 |
   | any `OPTIONS` | `Accept-Patch:` (empty) | `Accept-Patch:` plus an empty `Accept-Query:` | 2 |
   | 406 (`Accept: application/yaml`, `application/xml`, `text/html`) | no `Accept` header | `Accept: application/json, application/*+json` (on `/actuator/health`: the actuator media types) | 1 |
-  | `GET /actuator` | `_links` order `self, health-path, health` | `self, health, health-path` (same links) | 1 |
   | 200 JSON from controller methods (get, list, hold, release) | `Transfer-Encoding: chunked` | `Content-Length: <n>` (201, error bodies and Boot error bodies stay chunked) | 2 |
   | Boot's 404s (unmapped paths, `/`, `/favicon.ico`, `/actuator/info`, trailing-slash 404s) | three `Vary` headers (`Origin`, `Access-Control-Request-Method`, `Access-Control-Request-Headers`) | no `Vary` header (same Spring Framework 7 change as the pre-flight) | 2 |
 
   `createdAt` and `timestamp` drop trailing zeros on both sides (Jackson writes `...51.34267`), so a
-  single response can show 5 instead of 6 fraction digits; that is not a change.
+  single response can show 5 instead of 6 fraction digits; that is not a change. Neither is the order of
+  the three `GET /actuator` `_links` (`self`, `health`, `health-path`): it varies between restarts on `main`
+  as well, so compare them as a set.
 - **Error body field order (hop 1, fixed).** The Boot 3 parent compiles with `-parameters`, so
   Jackson 2's parameter-names module treats the `ApiError` constructor as a creator and wrote
   `{status, message, error, timestamp}` instead of the golden `{status, error, message, timestamp,
