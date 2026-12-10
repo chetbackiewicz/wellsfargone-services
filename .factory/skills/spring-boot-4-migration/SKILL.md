@@ -213,7 +213,7 @@ Rules:
   the Basic entry point as default). Pin it with a test that asserts the exact header for an anonymous request
   and a wrong password, and no header for the XHR request, and confirm it fails without the change.
   Security 5.7 sent the challenge twice for a wrong password; 6+ sends it once. That count is not restored:
-  record it in the notes. (account-service migration, confirmed in loan-service.)
+  record it in the notes. (account-service migration.)
 - Tests: `@WebMvcTest` slices may not pick up a `SecurityFilterChain` declared in a plain `@Configuration`.
   If a controller test starts to get 401/403 it did not get before, add `@Import(SecurityConfig.class)` so the
   test runs against the production rules. Never fix it with `addFilters = false` or a relaxed test config.
@@ -235,7 +235,7 @@ so the old global switch does not exist in Boot 4.
 - Every other trailing-slash URL that used to work on 2.7 now returns 404. That is a behavior change:
   list it in the notes and in the merge request.
 - Merge request note, always when a mapping was added: "Spring Framework 6 disabled trailing-slash
-  matching; `GET /api/payments/` is a contract call, so it is mapped explicitly. Other `...//` URLs that
+  matching; `GET /api/payments/` is a contract call, so it is mapped explicitly. Other `.../` URLs that
   matched on Boot 2.7 now return 404."
 - `spring.mvc.pathmatch.matching-strategy` is deprecated in 4.2 with no replacement. Remove it (see
   springdoc below).
@@ -261,8 +261,8 @@ springfox has no Boot 3+ support. Remove it and its workarounds:
   log grep in the Definition of done stays clean. (account-service migration.)
 - **springdoc makes the API speak YAML.** springdoc depends on `jackson-dataformat-yaml` (Jackson 2 with
   springdoc 2.x, Jackson 3 with 3.x), and Spring MVC registers a YAML message converter whenever that is on
-  the classpath. The API then answers `Accept: application/yaml` with 200 and accepts YAML request bodies
-  (201/200 where 2.7 gave 406/415), and 415/406 responses list `application/yaml` in `Accept`. No contract
+  the classpath. The API then answers `Accept: application/yaml` with 200 (2.7: 406), accepts YAML request
+  bodies with 201/200 (2.7: 415), and 415/406 responses list `application/yaml` in `Accept`. No contract
   catches it. On Boot 4 remove the converter in a `WebMvcConfigurer`:
 
 ```java
@@ -274,19 +274,11 @@ public void configureMessageConverters(HttpMessageConverters.ServerBuilder build
 ```
 
   springdoc writes `/v3/api-docs.yaml` itself and keeps working (that URL is new compared with springfox:
-  note it). Spring Framework 6+ also adds an `Accept` header to 406 responses. If the base sent the 406 without
-  it, handle `HttpMediaTypeNotAcceptableException` in an `@ExceptionHandler`, but keep both forms the base sent:
-  Boot 2.7 rendered the 406 through its error controller, so a client whose `Accept` has any type compatible with
-  `text/html` (`text/html`, `text/*`, whatever the quality, also next to other types) got the Whitelabel page and
-  every other client an empty 406. An empty-only handler turns the HTML page into an empty body. Return
-  `new ModelAndView("error", model, HttpStatus.NOT_ACCEPTABLE)` (model: `timestamp`, `status`, `error`, `path`) for
-  HTML clients and an empty 406 otherwise, from one method (two methods split by `produces` pick by the client's
-  preferred type, which differs from 2.7 for `Accept: application/yaml, text/html;q=0.5`). Handling it there also
-  keeps the 406 out of the ERROR dispatch, so anonymous requests to public paths keep their 406 instead of 401.
-  Pin it with a test (YAML `Accept` → empty 406 with no `Accept` header, `text/html` → Whitelabel 406, YAML body →
-  415 with the base's `Accept` header) that fails without the change, and add the YAML and `text/html` probes below
-  to the base-versus-branch comparison, on the API, Actuator and `/v3/api-docs`, with and without credentials.
-  (account-service migration.)
+  note it). For the `Accept` header that 406 responses gain, and how to keep the two 406 forms Boot 2.7 sent, see
+  "`Accept` header on 406" under "Behavior changes that alter responses". Pin the converter removal with a test
+  (YAML `Accept` → 406, YAML body → 415 with the base's `Accept` header) that fails without the change, and keep
+  the YAML and `text/html` requests in the base-versus-branch comparison (Definition of done) on the API, Actuator
+  and `/v3/api-docs`, with and without credentials. (account-service migration.)
 
 ### @ConstructorBinding (payments-service)
 
@@ -384,15 +376,10 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> {
   timestamp}`, the constructor parameters first. Pin whatever the golden file says with
   `@JsonPropertyOrder` on that class rather than relying on creator detection. (account-service and
   loan-service migrations.)
-- Also replay a few requests outside the contracts on the base commit and on your branch and diff them
-  (unknown property, trailing content after the body, wrong types, malformed dates, unmapped paths,
-  unsupported methods, `TRACE`, `Accept: application/yaml`, `application/xml` and `text/html`, a YAML request body,
-  CORS pre-flights with and without credentials, a wrong password, and `X-Requested-With: XMLHttpRequest` without
-  credentials).
-  Compare the headers as well as status and body. The contracts do not cover these, and Jackson 3 defaults
-  and the Spring Framework 7 and Security 7 changes alter some of them.
-  When you mask ids and timestamps for the diff, mask only the digits (for example replace each digit with
-  `N`) so a format change such as `+00:00` to `Z` still shows.
+- Also replay requests outside the contracts on the base commit and on your branch and diff them, headers
+  included: the list and the comparison rule are in "Definition of done", step 4. The contracts do not cover
+  them, and Jackson 3 defaults (unknown property, trailing content, wrong types, malformed dates) and the Spring
+  Framework 7 and Security 7 changes alter some of them.
 
 ### Tests
 
@@ -422,6 +409,34 @@ public class MoneySerializer extends ValueSerializer<BigDecimal> {
   and `readTimeout`. That is a mechanical change on the 3.5 hop.
 - On Boot 4 the builder is `org.springframework.boot.restclient.RestTemplateBuilder`, in
   `spring-boot-starter-restclient`.
+- **Keep the HTTP client.** Boot 2.7 built `RestTemplate` on `HttpURLConnection` when no Apache or OkHttp
+  client was on the classpath. Boot 3.4+ detects the request factory again (Apache HttpClient 5, Jetty,
+  Reactor Netty, then the JDK `java.net.http.HttpClient`, which is always present), so from the 3.5 hop every
+  account lookup goes through the JDK client. That changes what account-service sees: the request offers an
+  HTTP/2 cleartext upgrade (`Connection: Upgrade, HTTP2-Settings`, `HTTP2-Settings: ...`, `Upgrade: h2c`) with
+  `User-Agent: Java-http-client/21...`, and on 4.2 also `Accept-Encoding: gzip` and `deflate`. It also changes the
+  I/O errors operators read in the log: a read timeout logs "Request cancelled" instead of "Read timed out", a
+  refused connection logs "null", a connect timeout "HTTP connect timed out". The contract check does not catch
+  it (account-service's Tomcat accepts the upgrade offer). Select the old factory explicitly on both hops:
+
+```java
+return builder.requestFactoryBuilder(ClientHttpRequestFactoryBuilder.simple())
+        .rootUri(props.getBaseUrl())
+        // basicAuthentication, connectTimeout, readTimeout unchanged
+        .build();
+```
+
+  `ClientHttpRequestFactoryBuilder` is in `org.springframework.boot.http.client` on 3.5 and 4.2 and is not
+  deprecated; the builder still applies both timeouts to that factory. Check it against the base with a
+  recording stand-in for account-service (a small HTTP server that prints request headers), up, stopped,
+  slower than the read timeout, and an unroutable base URL for the connect timeout: the headers must equal the
+  base's apart from the JDK version in `User-Agent`, and the log keeps "Read timed out" (JDK 21 words a refused
+  connection `Connection refused (connect failed)` and a connect timeout `Connect timed out`; Spring
+  Framework 6 drops the `; nested exception is ...` suffix). Record the remaining wording changes. Pin it with a
+  WireMock test that verifies the lookup has no `Upgrade`, `HTTP2-Settings` or `Accept-Encoding` header and a
+  `Java/<version>` `User-Agent` (`withoutHeader`, `withHeader(..., matching("Java/[0-9.]+"))`), and confirm it
+  fails without the factory line. When `AccountClient` later moves to `RestClient`, keep the same factory.
+  (payments-service migration, validator finding.)
 - On Boot 4.2, `RestTemplate` (Spring Framework 7.1) and Boot's `RestTemplateBuilder` support are
   deprecated for removal. The resulting **compile-time** deprecation and removal warnings are the one
   accepted exception. They are not startup warnings. Do not suppress them or hide them. List them in
@@ -468,6 +483,28 @@ These Spring Framework 6/7 changes commonly change error bodies. Read the diff b
   migrations.)
 - Framework 7.1 adds an empty `Accept-Query` header (HTTP `QUERY` support) to the plain `OPTIONS` answer for a
   mapped path. Pre-flights, 404s and 401s do not get it. It cannot be turned off. Record it.
+- **`TRACE` without Spring Security** stays 405 with the same `Allow` header, but the body is now Boot's JSON
+  error body (`{"timestamp":...,"status":405,"error":"Method Not Allowed","path":...}`). On 2.7 it was a
+  `message/http` echo of the request line and headers (payments-service), on 3.5 an empty body (loan-service).
+  Record it. With Spring Security see "Spring Security" (401). (payments-service and loan-service migrations,
+  skill review.)
+- **`Accept` header on 406.** Spring Framework 6+ adds an `Accept` header listing the supported media types to a
+  406 (for example `Accept: application/json, application/*+json`, and the Actuator media types on
+  `/actuator/health`); 2.7 sent none. It applies to every service that starts on 2.7, with or without springdoc.
+  Record it (payments-service does), or keep the base's 406 by handling `HttpMediaTypeNotAcceptableException` in an
+  `@ExceptionHandler` (account-service does). If you handle it, keep both forms the base sent: Boot 2.7 rendered
+  the 406 through its error controller, so a client whose `Accept` has any type compatible with `text/html`
+  (`text/html`, `text/*`, whatever the quality, also next to other types) got the Whitelabel page and every other
+  client an empty 406. An empty-only handler turns the HTML page into an empty body. Return
+  `new ModelAndView("error", model, HttpStatus.NOT_ACCEPTABLE)` (model: `timestamp`, `status`, `error`, `path`) for
+  HTML clients and an empty 406 otherwise, from one method (two methods split by `produces` pick by the client's
+  preferred type, which differs from 2.7 for `Accept: application/yaml, text/html;q=0.5`). Handling it there also
+  keeps the 406 out of the ERROR dispatch, so anonymous requests to public paths keep their 406 instead of 401.
+  Pin it with a test (YAML `Accept` → empty 406 with no `Accept` header, `text/html` → Whitelabel 406) that fails
+  without the change. (account-service and payments-service migrations, skill review.)
+- **Response framing.** Boot 4 sends 200 JSON from controller methods (and `/actuator`) with `Content-Length`
+  instead of `Transfer-Encoding: chunked`; Boot's own error bodies, `/actuator/health` and some 201s stay chunked.
+  Same bytes. It is expected: record it once in the service notes. (All three services, skill review.)
 
 ## Reading a contract diff
 
@@ -538,7 +575,8 @@ grep -inE "deprecat|WARN" /tmp/<service>-startup.log
    worktree (`git worktree add ../base main`, `make build SERVICE=<service>` there, on the base JDK), start it
    on another port, and diff the raw responses (body, status, content type) of `/actuator/health`,
    `/actuator/health/liveness` and `/actuator/health/readiness` (and `/actuator/metrics` where it is served;
-   send the Basic auth for account-service):
+   send the Basic auth for account-service). Also fetch `/actuator` and compare its `_links` as a set (their order
+   is not stable between starts; note an order change):
 
 ```sh
 for p in /actuator/health /actuator/health/liveness /actuator/health/readiness; do
@@ -550,11 +588,23 @@ diff /tmp/<service>-actuator-base.txt /tmp/<service>-actuator-branch.txt
    The diff must be empty. Field order counts: `{"status":"UP","groups":[...]}` and
    `{"groups":[...],"status":"UP"}` are different bodies.
 
-   Also diff status, all response headers (except `Date`, `Content-Length` and connection headers) and bodies
-   (digits masked) against the base jar for: a cross-origin pre-flight to an API path, to `/actuator/health` and to
-   an unmapped path; a cross-origin GET and POST; a plain `OPTIONS`; Boot's 404 for an unmapped path; and one normal
-   call per endpoint. For account-service send each of these with and without Basic auth. Every difference goes in
-   the notes.
+   Then compare every request below against the base jar, and record every difference in the notes. Compare
+   status, all response headers except `Date`, `Keep-Alive` and `Connection` (keep `Content-Length` and
+   `Transfer-Encoding`, mask the length digits) and the body. Mask only digits in ids and timestamps (for example
+   replace each digit with `N`) so a format change such as `+00:00` to `Z` still shows.
+
+   - one normal call per endpoint, and Boot's 404 for an unmapped path and `/`;
+   - outside the contracts: an unknown property, trailing content after the body, wrong types, malformed dates,
+     unsupported methods (405 and their `Allow`), a plain `OPTIONS` on a mapped path, and `TRACE`;
+   - `Accept: application/yaml`, `application/xml` and `text/html` (406), a YAML and an XML request body (415);
+   - a cross-origin pre-flight to an API path, to `/actuator/health` and to an unmapped path, and a cross-origin
+     GET and POST;
+   - account-service: each of the above with and without Basic auth (pre-flights included, and also on
+     `/v3/api-docs`), a wrong password, and `X-Requested-With: XMLHttpRequest` without credentials;
+   - payments-service: the outbound request to account-service (see "Keep the HTTP client").
+
+   Header order inside `Allow` and the order of `/actuator` `_links` are not always stable between starts; when
+   only the order differs, compare as a set, rerun once to confirm, and still note it.
 5. **The service-level `MIGRATION_NOTES.md` exists** and covers every behavior-relevant change.
 6. `spring-boot-starter-classic`, the properties migrator, `use-jackson2-defaults`, and
    `spring-boot-jackson2` are not in the final pom and config.
@@ -591,6 +641,7 @@ skill is built on.
 - Spring Boot 3.0 migration guide: https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide
 - Spring Boot 4.0 migration guide: https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide
 - Spring Boot 4.1 and 4.2 release notes: https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.1-Release-Notes and https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.2-Release-Notes
+- Spring Boot 3.4 release notes (HTTP client auto-configuration, `ClientHttpRequestFactoryBuilder`): https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.4-Release-Notes
 - Spring Framework 7.0 release notes: https://github.com/spring-projects/spring-framework/wiki/Spring-Framework-7.0-Release-Notes
 - Spring Security 7.0 migration: https://docs.spring.io/spring-security/reference/7.0/migration/index.html
 - Jackson 3 migration guide: https://github.com/FasterXML/jackson/blob/main/jackson3/MIGRATING_TO_JACKSON_3.md
