@@ -22,6 +22,13 @@ three (`scripts/with-jdk.sh 21` already resolves it).
 ## Entries
 
 ### 2026-12-10 account-service: Boot 2.7.18 to 3.5.16 to 4.2.0 on Java 21
+Two hops on Java 21: `jakarta.*`, `WebSecurityConfigurerAdapter` to a `SecurityFilterChain` bean (no rule
+widened), springfox to springdoc, then Boot 4.2 with Jackson 3 defaults pinned (field order, including
+Actuator's, the error-body timestamp format and trailing tokens), the API kept JSON only (springdoc's YAML
+converter removed) and the Basic challenge header kept. Not restored: CORS pre-flights that reach the application (with
+credentials, or anonymous to the public docs paths) get 200 instead of 403 (no CORS access granted), Boot-handled
+responses lose their `Vary` headers, and plain `OPTIONS` to a mapped path adds an empty `Accept-Query` header
+(Spring Framework 7). Mapped API endpoints unchanged; contracts unchanged.
 Details, behavior changes, side-by-side security rules and evidence: [account-service/MIGRATION_NOTES.md](account-service/MIGRATION_NOTES.md).
 
 ### 2026-12-10 loan-service: Spring Boot 4.2.0 on Java 21
