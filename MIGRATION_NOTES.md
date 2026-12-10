@@ -21,6 +21,12 @@ three (`scripts/with-jdk.sh 21` already resolves it).
 
 ## Entries
 
+### 2026-12-10 payments-service: Spring Boot 2.7.18 to 3.5.16 to 4.2.0 on Java 21
+Two hops on Java 21: `jakarta.*`, type-level `@ConstructorBinding` removed, `RestTemplateBuilder` timeout
+methods, explicit `GET /api/payments/` mapping (other trailing-slash URLs no longer match), `@MockitoBean`,
+error-body field order and microsecond timestamps kept. No API change; contracts unchanged. Details:
+[payments-service/MIGRATION_NOTES.md](payments-service/MIGRATION_NOTES.md).
+
 ### 2026-12-10 account-service: Boot 2.7.18 to 3.5.16 to 4.2.0 on Java 21
 Two hops on Java 21: `jakarta.*`, `WebSecurityConfigurerAdapter` to a `SecurityFilterChain` bean (no rule
 widened), springfox to springdoc, then Boot 4.2 with Jackson 3 defaults pinned (field order, including
