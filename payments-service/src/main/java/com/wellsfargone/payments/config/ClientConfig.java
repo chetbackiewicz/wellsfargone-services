@@ -1,6 +1,7 @@
 package com.wellsfargone.payments.config;
 
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.boot.http.client.ClientHttpRequestFactoryBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestTemplate;
@@ -11,10 +12,14 @@ public class ClientConfig {
     @Bean
     public RestTemplate accountRestTemplate(
             RestTemplateBuilder builder, AccountServiceProperties props) {
-        return builder.rootUri(props.getBaseUrl())
+        // Without an explicit factory, Boot 3.4+ picks the JDK HttpClient, which changes the
+        // request headers (h2c upgrade offer, gzip) and the I/O error messages operators read.
+        // HttpURLConnection keeps the transport Boot 2.7 used.
+        return builder.requestFactoryBuilder(ClientHttpRequestFactoryBuilder.simple())
+                .rootUri(props.getBaseUrl())
                 .basicAuthentication(props.getUsername(), requirePassword(props.getPassword()))
-                .setConnectTimeout(props.getConnectTimeout())
-                .setReadTimeout(props.getReadTimeout())
+                .connectTimeout(props.getConnectTimeout())
+                .readTimeout(props.getReadTimeout())
                 .build();
     }
 

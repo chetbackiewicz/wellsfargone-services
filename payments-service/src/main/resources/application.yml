@@ -8,6 +8,18 @@ spring:
     url: jdbc:h2:mem:payments;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
     username: sa
     password:
+  jackson:
+    # Jackson 3 sorts properties alphabetically by default; responses keep declaration order.
+    mapper:
+      sort-properties-alphabetically: false
+    # Jackson 3 writes java.util.Date (the timestamp of Boot's default error body) as ...Z. Keep Jackson 2's
+    # ...+00:00: Boot builds a SimpleDateFormat, which has no pattern letter for "+00:00", so the offset is a
+    # literal and is only correct together with time-zone: UTC (Jackson's default zone, set explicitly).
+    date-format: "yyyy-MM-dd'T'HH:mm:ss.SSS'+00:00'"
+    time-zone: UTC
+    # Jackson 3 rejects content after the JSON body by default; Boot 2.7 and 3.5 accepted it.
+    deserialization:
+      fail-on-trailing-tokens: false
   jpa:
     open-in-view: false
     defer-datasource-initialization: true
@@ -28,6 +40,10 @@ wellsfargone:
 # Health is the only actuator endpoint served over HTTP. Micrometer still records metrics in-process.
 management:
   endpoints:
+    # Actuator's own isolated JsonMapper keeps Jackson 3's alphabetical sorting, which reorders the health
+    # body to {"groups":...,"status":...}. Use the application mapper (declaration order) instead.
+    jackson:
+      isolated-json-mapper: false
     web:
       exposure:
         include: health
