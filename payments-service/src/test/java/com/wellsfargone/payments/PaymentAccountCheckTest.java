@@ -23,7 +23,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
-@SpringBootTest
+@SpringBootTest(properties = "wellsfargone.accounts.password=test-pass")
 @AutoConfigureMockMvc
 class PaymentAccountCheckTest {
 
@@ -77,7 +77,7 @@ class PaymentAccountCheckTest {
                 getRequestedFor(urlEqualTo("/api/accounts/1"))
                         .withBasicAuth(
                                 new com.github.tomakehurst.wiremock.client.BasicCredentials(
-                                        "wf-service", "wf-s3cret")));
+                                        "wf-service", "test-pass")));
     }
 
     @Test

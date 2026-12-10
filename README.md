@@ -18,7 +18,11 @@ request/response contracts that pin down exactly how each API behaves today.
 make all                              # build, test and contract-check every service
 make test SERVICE=loan-service        # one service
 make contract SERVICE=payments-service
+make setup-hooks                      # once per clone: pre-commit formatting check
 ```
+
+The first `make` run creates a gitignored `.env` from `.env.example` with the local dev password the
+services need. Health: `GET /actuator/health` on each port.
 
 Requirements: GNU make, `curl`, `jq` 1.7+, `python3`, and JDK 11 and JDK 17. Each service ships a Maven
 wrapper (`mvnw`, Maven 3.9.16), so Maven itself is downloaded on first use. See

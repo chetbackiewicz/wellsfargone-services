@@ -1,0 +1,23 @@
+name: Migration task
+description: One step of the Spring Boot 3 / Java 21 migration
+labels: [migration]
+body:
+  - type: dropdown
+    id: service
+    attributes:
+      label: Service
+      options: [account-service, payments-service, loan-service]
+    validations:
+      required: true
+  - type: textarea
+    id: step
+    attributes:
+      label: Step
+      description: For example javax to jakarta, springfox to springdoc, WebSecurityConfigurerAdapter removal, JDK 21.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Known behavior risks
+      description: Serialization, path matching, security or error-body differences the contracts must catch.

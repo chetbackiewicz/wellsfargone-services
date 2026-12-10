@@ -18,7 +18,8 @@ wellsfargone:
   accounts:
     base-url: http://localhost:8081
     username: wf-service
-    password: ${ACCOUNT_SERVICE_PASSWORD:wf-s3cret}
+    # No default: the service fails to start unless ACCOUNT_SERVICE_PASSWORD is set (see .env.example).
+    password: ${ACCOUNT_SERVICE_PASSWORD}
     connect-timeout: 2s
     read-timeout: 5s
   payments:

@@ -21,7 +21,8 @@ spring:
 wellsfargone:
   security:
     username: wf-service
-    password: ${ACCOUNT_SERVICE_PASSWORD:wf-s3cret}
+    # No default: the service fails to start unless ACCOUNT_SERVICE_PASSWORD is set (see .env.example).
+    password: ${ACCOUNT_SERVICE_PASSWORD}
 
 # /actuator/health is public; /actuator/metrics requires the service's Basic auth (SecurityConfig).
 management:

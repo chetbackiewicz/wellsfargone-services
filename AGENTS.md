@@ -74,6 +74,7 @@ Micrometer records JVM, HTTP and datasource metrics in every service:
 Actuator endpoints are operational, not API: do not add them to `contracts/`. account-service keeps
 a `BeanPostProcessor` in `SwaggerConfig` because springfox 3.0.0 crashes on Actuator's handler
 mappings under Boot 2.6+. Remove it when springfox is replaced during the migration.
+
 ## Style and validation
 
 Each service runs Spotless (google-java-format 1.24.0, AOSP style) and Checkstyle
@@ -91,6 +92,24 @@ Checkstyle enforces Java naming conventions (camelCase methods and fields, Pasca
 UPPER_SNAKE constants, with `log` allowed for loggers), no star or unused imports, method length 60,
 file length 500, cyclomatic complexity 10, and `TODO`/`FIXME` comments must name an issue
 (`TODO(#12)` or `TODO(WF-123)`). Do not loosen `checkstyle.xml` to get a build through.
+
+## Secrets and environment
+
+Services read secrets from environment variables. `application.yml` has no defaults for them, so a
+service with a missing secret refuses to start. Today there is one:
+
+| Variable | Used by | Local value |
+| --- | --- | --- |
+| `ACCOUNT_SERVICE_PASSWORD` | account-service (accepts it), payments-service (sends it) | `AUTH_PASSWORD` in `contracts/account-service/contract.env` |
+
+- Locally, values live in `.env` (gitignored). `make` creates it from `.env.example` on first use,
+  and the Makefile and `scripts/contract-check.sh` load and export it. An exported variable wins.
+- To run a service by hand: `set -a; . ./.env; set +a`, then
+  `./scripts/with-jdk.sh 11 java -jar account-service/target/account-service.jar`.
+- CI reads `ACCOUNT_SERVICE_PASSWORD` from a GitHub Actions repository secret and never creates `.env`.
+- Tests set their own credentials with `@SpringBootTest(properties = ...)` or `@TestPropertySource`.
+  Never add a real or default password to `application.yml`, tests or docs.
+- New secrets go in `.env.example` with an empty value, and in this table.
 ## Contracts are the source of truth
 
 `contracts/<service>/NN-name.request.json` and `NN-name.response.json` are golden pairs that cover
@@ -119,3 +138,10 @@ Response file format: `{"status": 200, "body": {...}}`. `body` is `null` when th
 - Keep the three projects independent. Do not add a parent POM or share code between them.
 - API error bodies look like `{status, error, message, timestamp, fieldErrors?}`.
 - CI (`.github/workflows/ci.yml`) runs `make test` and `make contract` for each service.
+  `gitleaks.yml` scans the full git history with `.gitleaks.toml` (default rules plus repo rules for
+  Spring `${VAR:fallback}` defaults and filled-in env files). `.gitleaksignore` lists accepted
+  findings by fingerprint, each with a reason. `codeql.yml` runs CodeQL (Java, security-and-quality).
+- Dependabot (`.github/dependabot.yml`) proposes Maven and GitHub Actions updates weekly, but only
+  for releases at least 7 days old (30 for majors). Spring Boot major upgrades are left to the migration.
+- PRs follow `.github/pull_request_template.md`: contracts untouched, tests not weakened,
+  `MIGRATION_NOTES.md` updated. `.github/CODEOWNERS` assigns reviewers.

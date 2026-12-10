@@ -6,6 +6,16 @@ WITH_JDK  = ./scripts/with-jdk.sh $(call JDK_OF,$(1))
 # Extra Maven flags for test runs. CI passes MVN_FLAGS=-Dsurefire.rerunFailingTestsCount=2.
 MVN_FLAGS ?=
 
+# Local secrets come from .env (gitignored). Make creates it from .env.example on first use, with the
+# dev password the account-service contracts authenticate with. An exported variable wins, and in CI
+# (CI=true) the value must come from the environment, so .env is never created there.
+ifndef ACCOUNT_SERVICE_PASSWORD
+ifndef CI
+-include .env
+endif
+endif
+export ACCOUNT_SERVICE_PASSWORD
+
 # The per-service build-%, test-%, contract-%, format-% and lint-% targets are pattern rules, so they must not be .PHONY.
 .PHONY: all build test contract contract-all format lint setup-hooks
 
@@ -43,6 +53,11 @@ format-%:
 lint-%:
 	$(call WITH_JDK,$*) $*/mvnw -B -q -f $*/pom.xml spotless:check checkstyle:check
 
+.env: .env.example
+	@test ! -f $@ || { echo "$@ is older than .env.example: merge new entries by hand" >&2; exit 1; }
+	@pw="$$(sed -n 's/^AUTH_PASSWORD=//p' contracts/account-service/contract.env)"; \
+	  sed "s|^ACCOUNT_SERVICE_PASSWORD=.*|ACCOUNT_SERVICE_PASSWORD=$$pw|" .env.example > $@
+	@echo "created .env from .env.example (local dev values)"
 setup-hooks:
 	git config core.hooksPath .githooks
 	@echo "pre-commit hook installed (runs spotless:check on staged services)"

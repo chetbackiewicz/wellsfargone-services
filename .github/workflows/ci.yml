@@ -5,9 +5,16 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   service:
     runs-on: ubuntu-latest
+    env:
+      # Repository secret. account-service and payments-service refuse to start without it, and its
+      # value must equal AUTH_PASSWORD in contracts/account-service/contract.env.
+      ACCOUNT_SERVICE_PASSWORD: ${{ secrets.ACCOUNT_SERVICE_PASSWORD }}
     strategy:
       fail-fast: false
       matrix:

@@ -63,6 +63,20 @@ start() {
 AUTH_USER=""; AUTH_PASSWORD=""; DEPENDS_ON=""; DEPENDS_ON_URL_PROPERTY=""
 if [ -f "$CONTRACTS/contract.env" ]; then . "$CONTRACTS/contract.env"; fi
 
+# Services read their secrets from the environment (no defaults in application.yml). Use an exported
+# value first, then the gitignored .env, and stop early if a service under test still lacks one.
+if [ -z "${ACCOUNT_SERVICE_PASSWORD:-}" ] && [ -f "$ROOT/.env" ]; then
+  set -a; . "$ROOT/.env"; set +a
+fi
+for svc in $DEPENDS_ON $SERVICE; do
+  if grep -q 'ACCOUNT_SERVICE_PASSWORD' "$ROOT/$svc/src/main/resources/application.yml" \
+      && [ -z "${ACCOUNT_SERVICE_PASSWORD:-}" ]; then
+    echo "$svc needs ACCOUNT_SERVICE_PASSWORD: run 'make .env' or export it (see .env.example)" >&2
+    exit 2
+  fi
+done
+export ACCOUNT_SERVICE_PASSWORD="${ACCOUNT_SERVICE_PASSWORD:-}"
+
 EXTRA=""
 if [ -n "$DEPENDS_ON" ]; then
   build "$DEPENDS_ON"
