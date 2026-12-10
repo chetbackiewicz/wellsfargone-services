@@ -2,9 +2,9 @@ package com.wellsfargone.accounts.web;
 
 import com.wellsfargone.accounts.service.AccountNotFoundException;
 import com.wellsfargone.accounts.service.IllegalStatusTransitionException;
+import jakarta.validation.ConstraintViolationException;
 import java.util.Map;
 import java.util.TreeMap;
-import javax.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
