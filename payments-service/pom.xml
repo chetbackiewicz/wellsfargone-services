@@ -21,16 +21,16 @@
     <wiremock.version>2.35.2</wiremock.version>
     <!-- Boot 2.7 manages Surefire 2.22, which cannot rerun failing JUnit 5 tests -->
     <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
-    <jacoco.version>0.8.12</jacoco.version>
+    <jacoco.version>0.8.16</jacoco.version>
     <!-- -DskipTests (make build, contract-check) must also skip the coverage report and gate -->
     <skipTests>false</skipTests>
     <!-- Line coverage gate: current coverage rounded down to the nearest 5% -->
     <jacoco.line.minimum>0.85</jacoco.line.minimum>
     <!-- Formatter and linter versions must run on JDK 11, the oldest JDK in this repo -->
-    <spotless.version>2.46.1</spotless.version>
+    <spotless.version>3.11.0</spotless.version>
     <google-java-format.version>1.24.0</google-java-format.version>
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
-    <checkstyle.version>10.21.4</checkstyle.version>
+    <checkstyle.version>14.4.0</checkstyle.version>
   </properties>
 
   <dependencies>
